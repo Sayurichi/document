@@ -370,9 +370,7 @@
     <section id="tab-settings" class="hidden">
       <div class="card">
         <div style="font-weight:800;margin-bottom:8px;">클라우드 자동 동기화 (Apps Script)</div>
-        <div class="hint">
-          수정 시 자동 저장되고, 다른 기기에서 새로고침하면 최신 상태를 불러옵니다.
-        </div>
+        <div class="hint">수정 시 자동 저장되고, 다른 기기에서 새로고침하면 최신 상태를 불러옵니다.</div>
         <div class="field" style="margin-top:10px;">
           <label>웹 앱 URL (/exec)</label>
           <input type="text" id="syncUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
@@ -497,10 +495,15 @@
           <span>개별 조기상환 설정</span>
           <input type="checkbox" id="earlyEnabled" />
         </div>
+        <div class="toggle-line" style="padding:0 0 8px;">
+          <span>조기상환액 자동 계산 (남은 원금)</span>
+          <input type="checkbox" id="earlyAutoCalc" checked />
+        </div>
         <div class="grid-2">
           <div class="field" style="margin-bottom:0;"><label>조기상환일</label><input type="date" id="earlyDate" /></div>
           <div class="field" style="margin-bottom:0;"><label>조기상환액 (원)</label><input type="number" id="earlyAmount" placeholder="0" /></div>
         </div>
+        <div class="hint" id="earlyCalcPreview">예상 조기상환액: 0원</div>
       </div>
 
       <div class="field"><label>비고</label><input type="text" id="itemNote" placeholder="선택 입력" /></div>
@@ -512,7 +515,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "cashflow_app_v12_cloud_sync";
+    const STORAGE_KEY = "cashflow_app_v13_auto_early";
     const SYNC_URL_KEY = "cashflow_apps_script_url_v1";
     const krw = (n) => `${Math.round(Number(n || 0)).toLocaleString("ko-KR")}원`;
     const fmtDotDate = (dateStr) => {
@@ -610,9 +613,9 @@
       workMonths: buildDefaultWorkMonths(DEFAULT_YEAR, {}),
       items: [
         { id: "sub-1", type: "구독", name: "NAI 구독료", amount: 34000, startDate: "2027-01-01", termMonths: 1, note: "1월 결제 후 해지" },
-        { id: "inst-1", type: "할부", name: "M60 (이월)", amount: 68000, startDate: "2027-01-01", termMonths: 2, earlyPayoff: { enabled: false, date: "2027-06-01", amount: 0 }, note: "총액 68,000원 · 2개월" },
-        { id: "inst-2", type: "할부", name: "FiiO R2R", amount: 189000, startDate: "2027-01-01", termMonths: 4, earlyPayoff: { enabled: false, date: "2027-06-01", amount: 0 }, note: "총액 189,000원 · 4개월" },
-        { id: "inst-3", type: "할부", name: "아리아 오가닉", amount: 378335, startDate: "2027-01-01", termMonths: 5, earlyPayoff: { enabled: true, date: "2027-06-01", amount: 529665 }, note: "총액 기준 · 6월 조기상환 · CA1 제외" },
+        { id: "inst-1", type: "할부", name: "M60 (이월)", amount: 68000, startDate: "2027-01-01", termMonths: 2, earlyPayoff: { enabled: false, autoCalc: true, date: "2027-06-01", amount: 0 }, note: "총액 68,000원 · 2개월" },
+        { id: "inst-2", type: "할부", name: "FiiO R2R", amount: 189000, startDate: "2027-01-01", termMonths: 4, earlyPayoff: { enabled: false, autoCalc: true, date: "2027-06-01", amount: 0 }, note: "총액 189,000원 · 4개월" },
+        { id: "inst-3", type: "할부", name: "아리아 오가닉", amount: 378335, startDate: "2027-01-01", termMonths: 5, earlyPayoff: { enabled: true, autoCalc: true, date: "2027-06-01", amount: 378335 }, note: "총액 기준 · 6월 조기상환 · CA1 제외" },
         { id: "one-1", type: "일시불 지출", name: "피오", amount: 60000, date: "2027-01-01", note: "라이트 바와 별개" },
         { id: "one-2", type: "일시불 지출", name: "라이트 바", amount: 35000, date: "2027-02-01", note: "피오와 별개" },
         { id: "inc-1", type: "수입", name: "에디션XS", amount: 150000, date: "2027-01-01", note: "수입" },
@@ -698,7 +701,7 @@
             ? rawAmt * termMonths
             : rawAmt;
           const earlyRaw = it.earlyPayoff || {};
-          return {
+          const itemObj = {
             id: it.id || `item-${Math.random().toString(36).slice(2, 8)}`,
             type: type === "구독" ? "구독" : "할부",
             name,
@@ -708,11 +711,16 @@
             termMonths,
             earlyPayoff: {
               enabled: Boolean(earlyRaw.enabled),
+              autoCalc: earlyRaw.autoCalc !== false,
               date: earlyRaw.date || `${year}-06-01`,
               amount: Math.abs(Number(earlyRaw.amount) || 0)
             },
             note: it.note || ""
           };
+          if (itemObj.type === "할부" && itemObj.earlyPayoff.enabled && itemObj.earlyPayoff.autoCalc) {
+            itemObj.earlyPayoff.amount = calcEarlyPayoffAmount(itemObj);
+          }
+          return itemObj;
         });
       return merged;
     }
@@ -795,6 +803,25 @@
       return Math.round(Number(it.amount || 0) / term);
     }
 
+    function calcEarlyPayoffAmount(it) {
+      const total = Math.max(0, Number(it.amount || 0));
+      const term = Math.max(1, Number(it.termMonths || 1));
+      const monthly = calcInstallmentMonthly(it);
+      const s = parseYm(it.startDate);
+      const ep = parseYm(it.earlyPayoff?.date);
+      const startIdx = ymToIndex(s.y, s.m);
+      const epIdx = ymToIndex(ep.y, ep.m);
+      if (epIdx <= startIdx) return total;
+      const paidMonths = Math.max(0, Math.min(term, epIdx - startIdx));
+      return Math.max(0, total - monthly * paidMonths);
+    }
+
+    function getEarlyPayoffEffectiveAmount(it) {
+      if (!it.earlyPayoff?.enabled) return 0;
+      if (it.earlyPayoff.autoCalc !== false) return calcEarlyPayoffAmount(it);
+      return Math.max(0, Number(it.earlyPayoff.amount || 0));
+    }
+
     function getRecurringMonthAmount(it, year, month) {
       const targetIdx = ymToIndex(year, month);
       const s = parseYm(it.startDate);
@@ -806,7 +833,7 @@
         if (it.earlyPayoff?.enabled) {
           const ep = parseYm(it.earlyPayoff.date);
           const epIdx = ymToIndex(ep.y, ep.m);
-          if (targetIdx === epIdx) return Number(it.earlyPayoff.amount || 0);
+          if (targetIdx === epIdx) return getEarlyPayoffEffectiveAmount(it);
           if (targetIdx >= startIdx && targetIdx <= endIdx && targetIdx < epIdx) return monthly;
           return 0;
         }
@@ -900,7 +927,7 @@
       document.getElementById("kpiExp").textContent = krw(totalExp);
 
       const earlyItems = state.items.filter((i) => i.type === "할부" && i.earlyPayoff?.enabled);
-      const earlySum = earlyItems.reduce((s, i) => s + Number(i.earlyPayoff.amount || 0), 0);
+      const earlySum = earlyItems.reduce((s, i) => s + getEarlyPayoffEffectiveAmount(i), 0);
       document.getElementById("earlyPayoffText").textContent = earlyItems.length ? `조기상환 적용 중 ${earlyItems.length}건 · 합계 ${krw(earlySum)}` : "조기상환 설정된 할부 없음";
 
       document.getElementById("rankInfo").textContent = cur.rank;
@@ -942,9 +969,10 @@
 
       document.getElementById("allItemsList").innerHTML = state.items.map((it) => {
         const isInst = it.type === "할부";
+        const earlyAmt = getEarlyPayoffEffectiveAmount(it);
         const meta = (it.type === "수입" || it.type === "일시불 지출")
           ? `${fmtDotDate(it.date)}`
-          : `${fmtDotDate(it.startDate)} · ${it.termMonths}개월${isInst ? ` · 월 ${krw(calcInstallmentMonthly(it))}` : ""}${it.earlyPayoff?.enabled ? ` · 조기 ${fmtDotDate(it.earlyPayoff.date)} ${krw(it.earlyPayoff.amount)}` : ""}`;
+          : `${fmtDotDate(it.startDate)} · ${it.termMonths}개월${isInst ? ` · 월 ${krw(calcInstallmentMonthly(it))}` : ""}${it.earlyPayoff?.enabled ? ` · 조기 ${fmtDotDate(it.earlyPayoff.date)} ${krw(earlyAmt)}${it.earlyPayoff.autoCalc !== false ? "(자동)" : ""}` : ""}`;
         return `<div class="row" style="cursor:pointer;" onclick="openModal('${it.id}')"><div style="min-width:0;"><span class="badge ${badgeClass(it.type)}">${it.type}</span><strong>${it.name}</strong><div class="sub">${meta}${it.note ? ` · ${it.note}` : ""}</div></div><strong class="amt">${isInst ? `총 ${krw(it.amount)}` : krw(it.amount)}</strong></div>`;
       }).join("");
 
@@ -990,6 +1018,31 @@
       document.getElementById("monthlyCalcPreview").textContent = t === "할부"
         ? `예상 월 납부액: ${krw(amt / term)} (${term}개월 분할)`
         : `월 청구액: ${krw(amt)}`;
+      updateEarlyPayoffPreview();
+    }
+
+    function updateEarlyPayoffPreview() {
+      const enabled = document.getElementById("earlyEnabled").checked;
+      const autoCalc = document.getElementById("earlyAutoCalc").checked;
+      const draft = {
+        type: "할부",
+        amount: Math.abs(Number(document.getElementById("itemAmount").value) || 0),
+        startDate: document.getElementById("itemDate").value || `${state.year}-01-01`,
+        termMonths: Math.max(1, Number(document.getElementById("itemTermMonths").value) || 1),
+        earlyPayoff: {
+          enabled,
+          autoCalc,
+          date: document.getElementById("earlyDate").value || `${state.year}-06-01`,
+          amount: Math.abs(Number(document.getElementById("earlyAmount").value) || 0)
+        }
+      };
+      const autoAmt = calcEarlyPayoffAmount(draft);
+      const amtInput = document.getElementById("earlyAmount");
+      amtInput.readOnly = autoCalc;
+      if (autoCalc) amtInput.value = autoAmt;
+      document.getElementById("earlyCalcPreview").textContent = enabled
+        ? (autoCalc ? `자동 계산 잔여 원금: ${krw(autoAmt)}` : `수동 지정 조기상환액: ${krw(draft.earlyPayoff.amount)}`)
+        : "조기상환 비활성화";
     }
 
     function syncItemFormFields() {
@@ -1017,6 +1070,7 @@
         document.getElementById("itemDate").value = it.date || it.startDate || defaultDate;
         document.getElementById("itemTermMonths").value = it.termMonths || 1;
         document.getElementById("earlyEnabled").checked = Boolean(it.earlyPayoff?.enabled);
+        document.getElementById("earlyAutoCalc").checked = it.earlyPayoff?.autoCalc !== false;
         document.getElementById("earlyDate").value = it.earlyPayoff?.date || `${state.year}-06-01`;
         document.getElementById("earlyAmount").value = it.earlyPayoff?.amount || 0;
         document.getElementById("itemNote").value = it.note || "";
@@ -1030,6 +1084,7 @@
         document.getElementById("itemDate").value = defaultDate;
         document.getElementById("itemTermMonths").value = 1;
         document.getElementById("earlyEnabled").checked = false;
+        document.getElementById("earlyAutoCalc").checked = true;
         document.getElementById("earlyDate").value = `${state.year}-06-01`;
         document.getElementById("earlyAmount").value = "";
         document.getElementById("itemNote").value = "";
@@ -1047,20 +1102,14 @@
 
     document.getElementById("pullCloudBtn").onclick = async () => {
       setSyncUrl(document.getElementById("syncUrlInput").value);
-      if (!getSyncUrl()) {
-        document.getElementById("syncStatusMsg").textContent = "먼저 웹 앱 URL을 입력하세요.";
-        return;
-      }
+      if (!getSyncUrl()) { document.getElementById("syncStatusMsg").textContent = "먼저 웹 앱 URL을 입력하세요."; return; }
       document.getElementById("syncStatusMsg").textContent = "불러오는 중...";
       await pullStateFromCloud(false);
     };
 
     document.getElementById("pushCloudBtn").onclick = async () => {
       setSyncUrl(document.getElementById("syncUrlInput").value);
-      if (!getSyncUrl()) {
-        document.getElementById("syncStatusMsg").textContent = "먼저 웹 앱 URL을 입력하세요.";
-        return;
-      }
+      if (!getSyncUrl()) { document.getElementById("syncStatusMsg").textContent = "먼저 웹 앱 URL을 입력하세요."; return; }
       document.getElementById("syncStatusMsg").textContent = "저장 중...";
       await pushStateToCloud(false);
     };
@@ -1099,7 +1148,12 @@
     document.getElementById("closeModalBtn").onclick = () => document.getElementById("modalBackdrop").classList.remove("open");
     document.getElementById("itemType").onchange = syncItemFormFields;
     document.getElementById("itemAmount").oninput = updateMonthlyPreview;
+    document.getElementById("itemDate").onchange = updateEarlyPayoffPreview;
     document.getElementById("itemTermMonths").oninput = updateMonthlyPreview;
+    document.getElementById("earlyEnabled").onchange = updateEarlyPayoffPreview;
+    document.getElementById("earlyAutoCalc").onchange = updateEarlyPayoffPreview;
+    document.getElementById("earlyDate").onchange = updateEarlyPayoffPreview;
+    document.getElementById("earlyAmount").oninput = updateEarlyPayoffPreview;
 
     document.getElementById("saveItemBtn").onclick = () => {
       const type = document.getElementById("itemType").value;
@@ -1109,6 +1163,13 @@
       const note = document.getElementById("itemNote").value.trim();
       if (!name || amount <= 0) return;
 
+      const termMonths = Math.max(1, Number(document.getElementById("itemTermMonths").value) || 1);
+      const earlyEnabled = document.getElementById("earlyEnabled").checked;
+      const earlyAutoCalc = document.getElementById("earlyAutoCalc").checked;
+      const earlyDate = document.getElementById("earlyDate").value || `${state.year}-06-01`;
+      const earlyDraft = { type: "할부", amount, startDate: date, termMonths, earlyPayoff: { enabled: earlyEnabled, autoCalc: earlyAutoCalc, date: earlyDate, amount: Math.abs(Number(document.getElementById("earlyAmount").value) || 0) } };
+      const earlyFinalAmount = earlyAutoCalc ? calcEarlyPayoffAmount(earlyDraft) : earlyDraft.earlyPayoff.amount;
+
       const payload = (type === "수입" || type === "일시불 지출")
         ? { id: editingId || `item-${Date.now()}`, type, name, amount, date, note }
         : {
@@ -1116,12 +1177,8 @@
             type, name, amount,
             isTotalAmount: type === "할부" ? true : undefined,
             startDate: date,
-            termMonths: Math.max(1, Number(document.getElementById("itemTermMonths").value) || 1),
-            earlyPayoff: type === "할부" ? {
-              enabled: document.getElementById("earlyEnabled").checked,
-              date: document.getElementById("earlyDate").value || `${state.year}-06-01`,
-              amount: Math.abs(Number(document.getElementById("earlyAmount").value) || 0)
-            } : undefined,
+            termMonths,
+            earlyPayoff: type === "할부" ? { enabled: earlyEnabled, autoCalc: earlyAutoCalc, date: earlyDate, amount: earlyFinalAmount } : undefined,
             note
           };
 
