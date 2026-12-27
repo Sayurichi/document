@@ -5,25 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>cashflow</title>
   <style>
-    .grid-2 > .field {
-      min-width: 0;
-    }
-
-    .field input[type="date"] {
-      display: block;
-      width: 100%;
-      min-width: 0;
-      max-width: 100%;
-      min-height: 42px;
-      -webkit-appearance: none;
-      appearance: none;
-    }
-
-    @media (max-width: 420px) {
-      #modalBackdrop .grid-2 {
-        grid-template-columns: minmax(0, 1fr);
-      }
-    }
     :root {
       --bg: #f6f9ff;
       --surface: #ffffff;
@@ -100,8 +81,11 @@
     .kpi .label { font-size: 12px; color: var(--muted); }
     .kpi .val { font-size: 16px; font-weight: 800; margin-top: 4px; }
 
-    .month-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px; scrollbar-width: none; }
+    .month-strip { display: flex; gap: 6px; overflow-x: auto; padding: 0 6px 4px 0; margin-bottom: 12px; scrollbar-width: none; }
     .month-strip::-webkit-scrollbar { display: none; }
+    @media (min-width: 520px) {
+      .month-strip { flex-wrap: wrap; overflow-x: visible; }
+    }
 
     .m-chip {
       flex: 0 0 auto;
@@ -205,6 +189,12 @@
       color: var(--ink);
       font-family: inherit;
     }
+    .field input[type="date"] {
+      display: block;
+      min-height: 42px;
+      -webkit-appearance: none;
+      appearance: none;
+    }
     .field input[readonly] {
       background: var(--surface-soft);
       color: var(--muted);
@@ -212,7 +202,11 @@
     }
 
     .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; min-width: 0; }
+    .grid-2 > .field { min-width: 0; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; min-width: 0; }
+    @media (max-width: 420px) {
+      #modalBackdrop .grid-2 { grid-template-columns: minmax(0, 1fr); }
+    }
     .toggle-line { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; font-size: 14px; font-weight: 600; }
 
     .nav {
@@ -318,54 +312,21 @@
 
       <div class="card">
         <div class="section-divider" style="margin-top:0;padding-top:0;border-top:0;">급여 및 이월</div>
-        <div class="row">
-          <span>계급</span>
-          <strong class="amt" id="rankInfo">-</strong>
-        </div>
-        <div class="row">
-          <span>전월 급여 합계<span class="row-note" id="prevPayNote">직전 연도 12월 캘린더 기준</span></span>
-          <strong class="amt" id="prevPayTotalInfo">0원</strong>
-        </div>
-        <div class="row">
-          <span>당월 봉급<span class="row-note">익월 지출 재원 (2026년 기준)</span></span>
-          <strong class="amt" id="salaryInfo">0원</strong>
-        </div>
-        <div class="row">
-          <span>당월 근로지원금<span class="row-note">식대·교통 지원금</span></span>
-          <strong class="amt" id="mealSupportInfo">0원</strong>
-        </div>
-        <div class="row total-row">
-          <span>당월 급여 합계</span>
-          <strong class="amt" id="payTotalInfo">0원</strong>
-        </div>
-        <div class="row">
-          <span>전월 잔고<span class="row-note" id="prevNote">전월 기말 잔고</span></span>
-          <strong class="amt" id="prevInfo">0원</strong>
-        </div>
+        <div class="row"><span>계급</span><strong class="amt" id="rankInfo">-</strong></div>
+        <div class="row"><span>전월 급여 합계<span class="row-note" id="prevPayNote">직전 연도 12월 캘린더 기준</span></span><strong class="amt" id="prevPayTotalInfo">0원</strong></div>
+        <div class="row"><span>당월 봉급<span class="row-note">익월 지출 재원 (2026년 기준)</span></span><strong class="amt" id="salaryInfo">0원</strong></div>
+        <div class="row"><span>당월 근로지원금<span class="row-note">식대·교통 지원금</span></span><strong class="amt" id="mealSupportInfo">0원</strong></div>
+        <div class="row total-row"><span>당월 급여 합계</span><strong class="amt" id="payTotalInfo">0원</strong></div>
+        <div class="row"><span>전월 잔고<span class="row-note" id="prevNote">전월 기말 잔고</span></span><strong class="amt" id="prevInfo">0원</strong></div>
 
         <div class="section-divider">근태 및 공제</div>
-        <div class="row">
-          <span>출근 / 휴일·공휴일 / 연가</span>
-          <strong class="amt" id="daysInfo">-</strong>
-        </div>
-        <div class="row">
-          <span>당월 공제액</span>
-          <strong class="amt num-neg" id="deductionInfo">0원</strong>
-        </div>
+        <div class="row"><span>출근 / 휴일·공휴일 / 연가</span><strong class="amt" id="daysInfo">-</strong></div>
+        <div class="row"><span>당월 공제액</span><strong class="amt num-neg" id="deductionInfo">0원</strong></div>
 
         <div class="section-divider">월간 변동</div>
-        <div class="row">
-          <span>구독</span>
-          <strong class="amt num-muted" id="subInfo">0원</strong>
-        </div>
-        <div class="row">
-          <span>할부</span>
-          <strong class="amt num-muted" id="instInfo">0원</strong>
-        </div>
-        <div class="row">
-          <span>수입 / 일시불 지출</span>
-          <strong class="amt" id="flowInfo">0원</strong>
-        </div>
+        <div class="row"><span>구독</span><strong class="amt num-muted" id="subInfo">0원</strong></div>
+        <div class="row"><span>할부</span><strong class="amt num-muted" id="instInfo">0원</strong></div>
+        <div class="row"><span>수입 / 일시불 지출</span><strong class="amt" id="flowInfo">0원</strong></div>
       </div>
 
       <div class="card">
@@ -390,7 +351,7 @@
     <!-- TAB 2: 할부표 -->
     <section id="tab-installments" class="hidden">
       <div class="card">
-        <div style="font-weight:800;margin-bottom:8px;">1~12월 할부 매트릭스 (연도 연장 반영)</div>
+        <div style="font-weight:800;margin-bottom:8px;">1~12월 할부 매트릭스 (총금액 ÷ 기간 자동 계산)</div>
         <div class="matrix-wrap">
           <table id="installmentMatrix"></table>
         </div>
@@ -409,13 +370,8 @@
     <section id="tab-settings" class="hidden">
       <div class="card">
         <div style="font-weight:800;margin-bottom:8px;">URL 해시 공유 (PC·갤럭시·아이폰 동일 결과)</div>
-        <div class="hint">
-          GitHub Pages 주소 뒤에 <strong>#state=...</strong> 형태로 현재 상태를 담아 공유합니다. 다른 기기에서 같은 링크를 열면 동일한 계산 엔진과 결과값이 표시됩니다.
-        </div>
-        <div class="field" style="margin-top:10px;">
-          <label>공유 URL</label>
-          <input type="text" id="shareUrlInput" readonly />
-        </div>
+        <div class="hint">GitHub Pages 주소 뒤에 <strong>#state=...</strong> 형태로 현재 상태를 담아 공유합니다.</div>
+        <div class="field" style="margin-top:10px;"><label>공유 URL</label><input type="text" id="shareUrlInput" readonly /></div>
         <div class="grid-2">
           <button class="btn" id="copyShareUrlBtn">공유 링크 복사</button>
           <button class="btn secondary" id="loadHashBtn">해시에서 불러오기</button>
@@ -425,14 +381,8 @@
 
       <div class="card">
         <div style="font-weight:800;margin-bottom:10px;">당월공제 상수 및 기준 연도</div>
-        <div class="toggle-line">
-          <span>전월 급여 기준 자동 계산 사용</span>
-          <input type="checkbox" id="useFormulaToggle" />
-        </div>
-        <div class="field">
-          <label>기준 연도 (변경 시 휴일·공휴일/출근일수·장기 할부 자동 연동)</label>
-          <input type="number" id="cfgYear" min="2000" max="2099" />
-        </div>
+        <div class="toggle-line"><span>전월 급여 기준 자동 계산 사용</span><input type="checkbox" id="useFormulaToggle" /></div>
+        <div class="field"><label>기준 연도</label><input type="number" id="cfgYear" min="2000" max="2099" /></div>
         <div class="grid-2">
           <div class="field"><label>식대 교통 지원금 (원/일)</label><input type="number" id="cfgMealRate" /></div>
           <div class="field"><label>출근생활비 (원/일)</label><input type="number" id="cfgDeductRate" /></div>
@@ -446,28 +396,19 @@
 
       <div class="card">
         <div style="font-weight:800;margin-bottom:10px;">캘린더 휴일·공휴일 가져오기 (단방향 수신)</div>
-        <div class="hint">
-          구글/애플 캘린더에서 내보낸 <strong>.ics 파일</strong>을 선택하거나 내용을 붙여넣으면, 주말 외에 캘린더에 등록된 휴일·공휴일 날짜를 자동으로 읽어와 <strong>휴일·공휴일 (자동)</strong>과 <strong>출근일수</strong>에 반영합니다.
-        </div>
-        <div class="grid-2" style="margin-top:10px;">
+        <div class="grid-2">
           <button class="btn secondary" id="pickIcsBtn">.ics 파일 선택</button>
           <button class="btn secondary" id="clearCalBtn">외부 휴일 초기화</button>
         </div>
         <input type="file" id="icsFileInput" accept=".ics,text/calendar" class="hidden" />
-        <div class="field" style="margin-top:10px;">
-          <label>또는 .ics 텍스트 붙여넣기</label>
-          <textarea id="icsTextInput" rows="3" placeholder="BEGIN:VCALENDAR..."></textarea>
-        </div>
+        <div class="field" style="margin-top:10px;"><label>또는 .ics 텍스트 붙여넣기</label><textarea id="icsTextInput" rows="3" placeholder="BEGIN:VCALENDAR..."></textarea></div>
         <button class="btn" id="applyIcsBtn" style="width:100%;">캘린더 휴일 적용</button>
         <div class="status-msg" id="calStatusMsg"></div>
       </div>
 
       <div class="card">
         <div style="font-weight:800;margin-bottom:10px;">월별 근태·봉급 (2026년 봉급 기준)</div>
-        <div class="field">
-          <label>대상 월</label>
-          <select id="workMonthSelect"></select>
-        </div>
+        <div class="field"><label>대상 월</label><select id="workMonthSelect"></select></div>
         <div class="grid-2">
           <div class="field"><label>계급</label><input type="text" id="workRank" /></div>
           <div class="field"><label>봉급 (2026년 기준, 원)</label><input type="number" id="workSalary" /></div>
@@ -486,10 +427,7 @@
           <button class="btn secondary" id="exportJsonBtn">JSON 내보내기</button>
           <button class="btn secondary" id="resetSeedBtn">시트 기본값 복원</button>
         </div>
-        <div class="field" style="margin-top:10px;">
-          <label>JSON 붙여넣기 복원</label>
-          <input type="text" id="importJsonInput" placeholder='{"items":[...]}' />
-        </div>
+        <div class="field" style="margin-top:10px;"><label>JSON 붙여넣기 복원</label><input type="text" id="importJsonInput" placeholder='{"items":[...]}' /></div>
         <button class="btn secondary" id="importJsonBtn" style="width:100%;">JSON 가져오기</button>
       </div>
     </section>
@@ -524,7 +462,7 @@
       </div>
       <div class="grid-2">
         <div class="field">
-          <label id="amountLabel">금액 (원)</label>
+          <label id="amountLabel">총금액 (원)</label>
           <input type="number" id="itemAmount" placeholder="0" />
         </div>
         <div class="field" id="dateField">
@@ -535,6 +473,7 @@
       <div class="field" id="termField">
         <label>기간 (개월 수, 다음 연도 자동 연장)</label>
         <input type="number" id="itemTermMonths" min="1" max="120" value="1" />
+        <div class="hint" id="monthlyCalcPreview">예상 월 납부액: 0원</div>
       </div>
 
       <div id="earlyPayoffBox" class="hidden" style="background:var(--surface-soft);border-radius:14px;padding:12px;margin-bottom:10px;">
@@ -543,21 +482,12 @@
           <input type="checkbox" id="earlyEnabled" />
         </div>
         <div class="grid-2">
-          <div class="field" style="margin-bottom:0;">
-            <label>조기상환일</label>
-            <input type="date" id="earlyDate" />
-          </div>
-          <div class="field" style="margin-bottom:0;">
-            <label>조기상환액 (원)</label>
-            <input type="number" id="earlyAmount" placeholder="0" />
-          </div>
+          <div class="field" style="margin-bottom:0;"><label>조기상환일</label><input type="date" id="earlyDate" /></div>
+          <div class="field" style="margin-bottom:0;"><label>조기상환액 (원)</label><input type="number" id="earlyAmount" placeholder="0" /></div>
         </div>
       </div>
 
-      <div class="field">
-        <label>비고</label>
-        <input type="text" id="itemNote" placeholder="선택 입력" />
-      </div>
+      <div class="field"><label>비고</label><input type="text" id="itemNote" placeholder="선택 입력" /></div>
       <div class="grid-2">
         <button class="btn danger hidden" id="deleteItemBtn">삭제</button>
         <button class="btn" id="saveItemBtn" style="grid-column: span 2;">저장</button>
@@ -566,22 +496,15 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "cashflow_app_v10_url_hash";
+    const STORAGE_KEY = "cashflow_app_v11_total_inst";
     const krw = (n) => `${Math.round(Number(n || 0)).toLocaleString("ko-KR")}원`;
     const fmtDotDate = (dateStr) => {
       const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ""));
-      if (!m) return String(dateStr || "");
-      return `${m[1]}.${m[2]}.${m[3]}`;
+      return m ? `${m[1]}.${m[2]}.${m[3]}` : String(dateStr || "");
     };
     const clampMonth = (m) => Math.min(12, Math.max(1, Number(m) || 1));
 
-    const SALARY_2026 = {
-      이병: 750000,
-      일병: 900000,
-      상병: 1200000,
-      병장: 1500000
-    };
-
+    const SALARY_2026 = { 이병: 750000, 일병: 900000, 상병: 1200000, 병장: 1500000 };
     const KR_HOLIDAYS = {
       2026: ["01-01","02-16","02-17","02-18","03-01","03-02","05-05","05-24","05-25","06-06","08-15","08-17","09-24","09-25","09-26","10-03","10-05","10-09","12-25"],
       2027: ["01-01","02-06","02-07","02-08","02-09","03-01","05-05","05-13","06-06","08-15","08-16","09-14","09-15","09-16","10-03","10-04","10-09","10-11","12-25"],
@@ -591,12 +514,10 @@
     const FIXED_HOLIDAYS = ["01-01","03-01","05-05","06-06","08-15","10-03","10-09","12-25"];
 
     function encodeStateToHash(st) {
-      const json = JSON.stringify(st);
-      const bytes = new TextEncoder().encode(json);
+      const bytes = new TextEncoder().encode(JSON.stringify(st));
       let bin = "";
       for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-      const b64 = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-      return `#state=${b64}`;
+      return `#state=${btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`;
     }
 
     function decodeStateFromHash(hashStr) {
@@ -606,14 +527,10 @@
       const bin = atob(b64);
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      const json = new TextDecoder().decode(bytes);
-      return JSON.parse(json);
+      return JSON.parse(new TextDecoder().decode(bytes));
     }
 
-    function buildShareUrl(st) {
-      const base = `${location.origin}${location.pathname}${location.search}`;
-      return `${base}${encodeStateToHash(st)}`;
-    }
+    const buildShareUrl = (st) => `${location.origin}${location.pathname}${location.search}${encodeStateToHash(st)}`;
 
     function parseYm(dateStr) {
       const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ""));
@@ -621,12 +538,11 @@
       return { y: Number(m[1]), m: clampMonth(m[2]), d: Math.min(28, Math.max(1, Number(m[3]))) };
     }
 
-    function ymToIndex(y, m) { return y * 12 + (m - 1); }
+    const ymToIndex = (y, m) => y * 12 + (m - 1);
 
     function getHolidaySetForYear(year, importedHolidaysByYear = {}) {
       const set = new Set(KR_HOLIDAYS[year] || FIXED_HOLIDAYS);
-      const imported = importedHolidaysByYear[year] || [];
-      for (const md of imported) set.add(md);
+      for (const md of (importedHolidaysByYear[year] || [])) set.add(md);
       return set;
     }
 
@@ -636,9 +552,8 @@
       let weekdays = 0, holidays = 0;
       for (let d = 1; d <= daysInMonth; d++) {
         const dt = new Date(year, month - 1, d);
-        const dow = dt.getDay();
         const key = `${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-        if (dow === 0 || dow === 6 || holidaySet.has(key)) holidays++;
+        if (dt.getDay() === 0 || dt.getDay() === 6 || holidaySet.has(key)) holidays++;
         else weekdays++;
       }
       return { daysInMonth, weekdays, holidays };
@@ -650,15 +565,7 @@
       const rank = prevRaw?.rank || "일병";
       const annualLeaveDays = Math.max(0, Math.min(cal.weekdays, Number(prevRaw?.annualLeaveDays ?? 1)));
       const salary = Number(prevRaw?.salary) > 0 ? Number(prevRaw.salary) : (SALARY_2026[rank] ?? 900000);
-      return {
-        year: prevYear,
-        month: 12,
-        rank,
-        salary,
-        holidayDays: cal.holidays,
-        annualLeaveDays,
-        workDays: Math.max(0, cal.weekdays - annualLeaveDays)
-      };
+      return { year: prevYear, month: 12, rank, salary, holidayDays: cal.holidays, annualLeaveDays, workDays: Math.max(0, cal.weekdays - annualLeaveDays) };
     }
 
     function buildDefaultWorkMonths(year, importedHolidaysByYear = {}) {
@@ -684,9 +591,9 @@
       workMonths: buildDefaultWorkMonths(DEFAULT_YEAR, {}),
       items: [
         { id: "sub-1", type: "구독", name: "NAI 구독료", amount: 34000, startDate: "2027-01-01", termMonths: 1, note: "1월 결제 후 해지" },
-        { id: "inst-1", type: "할부", name: "M60 (이월)", amount: 34000, startDate: "2027-01-01", termMonths: 2, earlyPayoff: { enabled: false, date: "2027-06-01", amount: 0 }, note: "2026.12.01 선납 제외" },
-        { id: "inst-2", type: "할부", name: "FiiO R2R", amount: 47250, startDate: "2027-01-01", termMonths: 4, earlyPayoff: { enabled: false, date: "2027-06-01", amount: 0 }, note: "4개월 할부 완납" },
-        { id: "inst-3", type: "할부", name: "아리아 오가닉", amount: 75667, startDate: "2027-01-01", termMonths: 5, earlyPayoff: { enabled: true, date: "2027-06-01", amount: 529665 }, note: "6월 조기상환 · CA1 제외" },
+        { id: "inst-1", type: "할부", name: "M60 (이월)", amount: 68000, startDate: "2027-01-01", termMonths: 2, earlyPayoff: { enabled: false, date: "2027-06-01", amount: 0 }, note: "총액 68,000원 · 2개월" },
+        { id: "inst-2", type: "할부", name: "FiiO R2R", amount: 189000, startDate: "2027-01-01", termMonths: 4, earlyPayoff: { enabled: false, date: "2027-06-01", amount: 0 }, note: "총액 189,000원 · 4개월" },
+        { id: "inst-3", type: "할부", name: "아리아 오가닉", amount: 378335, startDate: "2027-01-01", termMonths: 5, earlyPayoff: { enabled: true, date: "2027-06-01", amount: 529665 }, note: "총액 기준 · 6월 조기상환 · CA1 제외" },
         { id: "one-1", type: "일시불 지출", name: "피오", amount: 60000, date: "2027-01-01", note: "라이트 바와 별개" },
         { id: "one-2", type: "일시불 지출", name: "라이트 바", amount: 35000, date: "2027-02-01", note: "피오와 별개" },
         { id: "inc-1", type: "수입", name: "에디션XS", amount: 150000, date: "2027-01-01", note: "수입" },
@@ -714,7 +621,6 @@
       const events = unfolded.split(/BEGIN:VEVENT/i).slice(1);
       const byYear = {};
       let count = 0;
-
       for (const rawEv of events) {
         const ev = rawEv.split(/END:VEVENT/i)[0] || "";
         const dtMatch = /DTSTART[^:]*:(\d{4})(\d{2})(\d{2})/i.exec(ev);
@@ -723,17 +629,13 @@
         const md = `${dtMatch[2]}-${dtMatch[3]}`;
         const summary = (/SUMMARY[^:]*:([^\r\n]+)/i.exec(ev)?.[1] || "").toLowerCase();
         const transp = (/TRANSP[^:]*:([^\r\n]+)/i.exec(ev)?.[1] || "").toUpperCase();
-        const isHolidayLike = transp === "TRANSPARENT" || /공휴|휴일|holiday|대체|석가|부처|광복|현충|개천|한글|성탄|크리스마스|설날|추석/.test(summary);
-        if (!isHolidayLike) continue;
+        if (!(transp === "TRANSPARENT" || /공휴|휴일|holiday|대체|석가|부처|광복|현충|개천|한글|성탄|크리스마스|설날|추석/.test(summary))) continue;
         if (!byYear[y]) byYear[y] = new Set();
         byYear[y].add(md);
         count++;
       }
-
       const result = {};
-      for (const [y, set] of Object.entries(byYear)) {
-        result[Number(y)] = Array.from(set).sort();
-      }
+      for (const [y, set] of Object.entries(byYear)) result[Number(y)] = Array.from(set).sort();
       return { result, count };
     }
 
@@ -742,9 +644,7 @@
       if (!raw || typeof raw !== "object") return base;
       const year = Number(raw.year) || DEFAULT_YEAR;
       const cfgRaw = raw.config || {};
-      const imported = (raw.importedHolidaysByYear && typeof raw.importedHolidaysByYear === "object")
-        ? raw.importedHolidaysByYear
-        : {};
+      const imported = (raw.importedHolidaysByYear && typeof raw.importedHolidaysByYear === "object") ? raw.importedHolidaysByYear : {};
       const merged = {
         ...base,
         ...raw,
@@ -770,28 +670,26 @@
           const name = /he1000|헤천/i.test(rawName) ? "아리아 오가닉" : rawName;
           if (type === "수입" || type === "일시불 지출") {
             const m = clampMonth(it.month ?? it.startMonth ?? 1);
-            return {
-              id: it.id || `item-${Math.random().toString(36).slice(2, 8)}`,
-              type, name,
-              amount: Math.abs(Number(it.amount) || 0),
-              date: it.date || `${year}-${String(m).padStart(2, "0")}-01`,
-              note: it.note || ""
-            };
+            return { id: it.id || `item-${Math.random().toString(36).slice(2, 8)}`, type, name, amount: Math.abs(Number(it.amount) || 0), date: it.date || `${year}-${String(m).padStart(2, "0")}-01`, note: it.note || "" };
           }
-          const sM = clampMonth(it.startMonth ?? it.month ?? 1);
-          const eM = clampMonth(it.endMonth ?? sM);
-          const legacyTerm = Math.max(1, eM - sM + 1);
-          const earlyRaw = it.earlyPayoff || (it.earlyJuneAmount ? { enabled: true, month: 6, amount: Number(it.earlyJuneAmount) } : { enabled: false, month: 6, amount: 0 });
+          const termMonths = Math.max(1, Number(it.termMonths) || 1);
+          const rawAmt = Math.abs(Number(it.amount) || 0);
+          const isInst = type !== "구독";
+          const totalAmount = (isInst && rawAmt > 0 && rawAmt < 200000 && termMonths >= 2 && !it.isTotalAmount)
+            ? rawAmt * termMonths
+            : rawAmt;
+          const earlyRaw = it.earlyPayoff || {};
           return {
             id: it.id || `item-${Math.random().toString(36).slice(2, 8)}`,
             type: type === "구독" ? "구독" : "할부",
             name,
-            amount: Math.abs(Number(it.amount) || 0),
-            startDate: it.startDate || `${year}-${String(sM).padStart(2, "0")}-01`,
-            termMonths: Math.max(1, Number(it.termMonths ?? legacyTerm) || 1),
+            amount: totalAmount,
+            isTotalAmount: isInst ? true : undefined,
+            startDate: it.startDate || `${year}-01-01`,
+            termMonths,
             earlyPayoff: {
               enabled: Boolean(earlyRaw.enabled),
-              date: earlyRaw.date || `${year}-${String(clampMonth(earlyRaw.month ?? 6)).padStart(2, "0")}-01`,
+              date: earlyRaw.date || `${year}-06-01`,
               amount: Math.abs(Number(earlyRaw.amount) || 0)
             },
             note: it.note || ""
@@ -823,18 +721,27 @@
       }
     }
 
+    function calcInstallmentMonthly(it) {
+      const term = Math.max(1, Number(it.termMonths || 1));
+      return Math.round(Number(it.amount || 0) / term);
+    }
+
     function getRecurringMonthAmount(it, year, month) {
       const targetIdx = ymToIndex(year, month);
       const s = parseYm(it.startDate);
       const startIdx = ymToIndex(s.y, s.m);
       const endIdx = startIdx + Math.max(1, Number(it.termMonths || 1)) - 1;
 
-      if (it.type === "할부" && it.earlyPayoff?.enabled) {
-        const ep = parseYm(it.earlyPayoff.date);
-        const epIdx = ymToIndex(ep.y, ep.m);
-        if (targetIdx === epIdx) return Number(it.earlyPayoff.amount || 0);
-        if (targetIdx >= startIdx && targetIdx <= endIdx && targetIdx < epIdx) return Number(it.amount || 0);
-        return 0;
+      if (it.type === "할부") {
+        const monthly = calcInstallmentMonthly(it);
+        if (it.earlyPayoff?.enabled) {
+          const ep = parseYm(it.earlyPayoff.date);
+          const epIdx = ymToIndex(ep.y, ep.m);
+          if (targetIdx === epIdx) return Number(it.earlyPayoff.amount || 0);
+          if (targetIdx >= startIdx && targetIdx <= endIdx && targetIdx < epIdx) return monthly;
+          return 0;
+        }
+        return (targetIdx >= startIdx && targetIdx <= endIdx) ? monthly : 0;
       }
       return (targetIdx >= startIdx && targetIdx <= endIdx) ? Number(it.amount || 0) : 0;
     }
@@ -856,10 +763,8 @@
         const mealSupport = Number(w.workDays || 0) * Number(state.config.mealRate || 0);
         const payTotal = Number(w.salary || 0) + mealSupport;
 
-        const sourcePayTotal = prevPayTotal;
         const deduction = calcMonthDeduction(m - 1);
-        const formulaA = sourcePayTotal + prevEnd - deduction;
-        const a = state.useFormula ? formulaA : Number(state.seedA[m - 1] || 0);
+        const a = state.useFormula ? (prevPayTotal + prevEnd - deduction) : Number(state.seedA[m - 1] || 0);
 
         let sub = 0, inst = 0, flow = 0;
         const entries = [];
@@ -888,26 +793,7 @@
 
         const b = flow - sub - inst;
         const end = a + b;
-        months.push({
-          m,
-          rank: w.rank,
-          salary: w.salary,
-          mealSupport,
-          payTotal,
-          sourcePayTotal,
-          workDays: w.workDays,
-          holidayDays: w.holidayDays,
-          annualLeaveDays: w.annualLeaveDays,
-          prevEnd,
-          deduction,
-          a,
-          sub,
-          inst,
-          flow,
-          b,
-          end,
-          entries
-        });
+        months.push({ m, rank: w.rank, salary: w.salary, mealSupport, payTotal, sourcePayTotal: prevPayTotal, workDays: w.workDays, holidayDays: w.holidayDays, annualLeaveDays: w.annualLeaveDays, prevEnd, deduction, a, sub, inst, flow, b, end, entries });
         prevEnd = end;
         prevPayTotal = payTotal;
       }
@@ -927,9 +813,7 @@
 
       document.title = "cashflow";
       document.getElementById("appTitle").textContent = "cashflow";
-      document.getElementById("modeSubtitle").textContent = state.useFormula
-        ? `${state.year}년 자동 계산 · 전월 급여 재원`
-        : `${state.year}.01.01 기준 · 캘린더 휴일 수신`;
+      document.getElementById("modeSubtitle").textContent = state.useFormula ? `${state.year}년 자동 계산 · 전월 급여 재원` : `${state.year}.01.01 기준 · 캘린더 휴일 수신`;
 
       const strip = document.getElementById("monthStrip");
       strip.innerHTML = "";
@@ -951,9 +835,7 @@
       document.getElementById("earlyPayoffText").textContent = earlyItems.length ? `조기상환 적용 중 ${earlyItems.length}건 · 합계 ${krw(earlySum)}` : "조기상환 설정된 할부 없음";
 
       document.getElementById("rankInfo").textContent = cur.rank;
-      document.getElementById("prevPayNote").textContent = cur.m === 1
-        ? `${state.year - 1}년 12월 캘린더 기준 (${state.prevYearLastMonth.workDays}일 출근)`
-        : `${cur.m - 1}월 수령 급여 (당월 재원)`;
+      document.getElementById("prevPayNote").textContent = cur.m === 1 ? `${state.year - 1}년 12월 캘린더 기준 (${state.prevYearLastMonth.workDays}일 출근)` : `${cur.m - 1}월 수령 급여 (당월 재원)`;
       document.getElementById("prevPayTotalInfo").textContent = krw(cur.sourcePayTotal);
       document.getElementById("salaryInfo").textContent = krw(cur.salary);
       document.getElementById("mealSupportInfo").textContent = krw(cur.mealSupport);
@@ -984,17 +866,17 @@
         ? cur.entries.map((e) => `<div class="row"><div style="min-width:0;"><span class="badge ${badgeClass(e.type)}">${e.type}</span>${e.name}</div><strong class="amt" style="color:${e.signed >= 0 ? "#047857" : "#be123c"}">${e.signed >= 0 ? "+" : "-"}${krw(Math.abs(e.signed))}</strong></div>`).join("")
         : `<div class="sub">선택월 변동 항목이 없습니다.</div>`;
 
-      const matrix = document.getElementById("installmentMatrix");
       const instItems = state.items.filter((i) => i.type === "할부");
-      const head = `<tr><th>항목</th>${plan.map((p) => `<th>${p.m}월</th>`).join("")}</tr>`;
-      const body = instItems.map((it) => `<tr><td>${it.name}</td>${plan.map((p) => { const amt = getRecurringMonthAmount(it, state.year, p.m); return `<td>${amt ? krw(amt) : "-"}</td>`; }).join("")}</tr>`).join("");
-      matrix.innerHTML = head + body;
+      document.getElementById("installmentMatrix").innerHTML =
+        `<tr><th>항목</th>${plan.map((p) => `<th>${p.m}월</th>`).join("")}</tr>` +
+        instItems.map((it) => `<tr><td>${it.name}</td>${plan.map((p) => { const amt = getRecurringMonthAmount(it, state.year, p.m); return `<td>${amt ? krw(amt) : "-"}</td>`; }).join("")}</tr>`).join("");
 
       document.getElementById("allItemsList").innerHTML = state.items.map((it) => {
+        const isInst = it.type === "할부";
         const meta = (it.type === "수입" || it.type === "일시불 지출")
           ? `${fmtDotDate(it.date)}`
-          : `${fmtDotDate(it.startDate)} · ${it.termMonths}개월${it.earlyPayoff?.enabled ? ` · 조기 ${fmtDotDate(it.earlyPayoff.date)} ${krw(it.earlyPayoff.amount)}` : ""}`;
-        return `<div class="row" style="cursor:pointer;" onclick="openModal('${it.id}')"><div style="min-width:0;"><span class="badge ${badgeClass(it.type)}">${it.type}</span><strong>${it.name}</strong><div class="sub">${meta}${it.note ? ` · ${it.note}` : ""}</div></div><strong class="amt">${krw(it.amount)}</strong></div>`;
+          : `${fmtDotDate(it.startDate)} · ${it.termMonths}개월${isInst ? ` · 월 ${krw(calcInstallmentMonthly(it))}` : ""}${it.earlyPayoff?.enabled ? ` · 조기 ${fmtDotDate(it.earlyPayoff.date)} ${krw(it.earlyPayoff.amount)}` : ""}`;
+        return `<div class="row" style="cursor:pointer;" onclick="openModal('${it.id}')"><div style="min-width:0;"><span class="badge ${badgeClass(it.type)}">${it.type}</span><strong>${it.name}</strong><div class="sub">${meta}${it.note ? ` · ${it.note}` : ""}</div></div><strong class="amt">${isInst ? `총 ${krw(it.amount)}` : krw(it.amount)}</strong></div>`;
       }).join("");
 
       document.getElementById("shareUrlInput").value = buildShareUrl(state);
@@ -1008,9 +890,7 @@
       document.getElementById("cfgCarryover").value = state.config.carryover;
 
       const impCount = (state.importedHolidaysByYear?.[state.year] || []).length;
-      document.getElementById("calStatusMsg").textContent = impCount
-        ? `${state.year}년 외부 캘린더 휴일 ${impCount}일 반영됨`
-        : `${state.year}년 기본 공휴일·주말 적용 중`;
+      document.getElementById("calStatusMsg").textContent = impCount ? `${state.year}년 외부 캘린더 휴일 ${impCount}일 반영됨` : `${state.year}년 기본 공휴일·주말 적용 중`;
 
       const wmSel = document.getElementById("workMonthSelect");
       if (!wmSel.options.length) {
@@ -1033,13 +913,23 @@
       document.getElementById("workAnnualLeave").value = w.annualLeaveDays;
     }
 
+    function updateMonthlyPreview() {
+      const t = document.getElementById("itemType").value;
+      const amt = Math.abs(Number(document.getElementById("itemAmount").value) || 0);
+      const term = Math.max(1, Number(document.getElementById("itemTermMonths").value) || 1);
+      document.getElementById("monthlyCalcPreview").textContent = t === "할부"
+        ? `예상 월 납부액: ${krw(amt / term)} (${term}개월 분할)`
+        : `월 청구액: ${krw(amt)}`;
+    }
+
     function syncItemFormFields() {
       const t = document.getElementById("itemType").value;
       const isSingle = t === "수입" || t === "일시불 지출";
       document.getElementById("dateLabel").textContent = isSingle ? "발생일" : "시작일";
       document.getElementById("termField").classList.toggle("hidden", isSingle);
       document.getElementById("earlyPayoffBox").classList.toggle("hidden", t !== "할부");
-      document.getElementById("amountLabel").textContent = t === "할부" ? "월 납부액 (원)" : "금액 (원)";
+      document.getElementById("amountLabel").textContent = t === "할부" ? "총금액 (원)" : "금액 (원)";
+      updateMonthlyPreview();
     }
 
     function openModal(id = null) {
@@ -1084,28 +974,19 @@
       const url = buildShareUrl(state);
       document.getElementById("shareUrlInput").value = url;
       history.replaceState(null, "", encodeStateToHash(state));
-      try {
-        await navigator.clipboard.writeText(url);
-        document.getElementById("shareStatusMsg").textContent = "공유 링크를 클립보드에 복사했습니다.";
-      } catch {
-        document.getElementById("shareStatusMsg").textContent = "공유 링크를 갱신했습니다. 입력창에서 직접 복사하세요.";
-      }
+      try { await navigator.clipboard.writeText(url); document.getElementById("shareStatusMsg").textContent = "공유 링크를 클립보드에 복사했습니다."; }
+      catch { document.getElementById("shareStatusMsg").textContent = "공유 링크를 갱신했습니다. 입력창에서 직접 복사하세요."; }
     };
 
     document.getElementById("loadHashBtn").onclick = () => {
       try {
         const parsed = decodeStateFromHash(location.hash);
-        if (!parsed) {
-          document.getElementById("shareStatusMsg").textContent = "URL 해시에 #state= 데이터가 없습니다.";
-          return;
-        }
+        if (!parsed) { document.getElementById("shareStatusMsg").textContent = "URL 해시에 #state= 데이터가 없습니다."; return; }
         state = normalizeState(parsed);
         persist(false);
         render();
         document.getElementById("shareStatusMsg").textContent = "URL 해시 상태를 불러와 반영했습니다.";
-      } catch {
-        document.getElementById("shareStatusMsg").textContent = "해시 데이터를 읽지 못했습니다.";
-      }
+      } catch { document.getElementById("shareStatusMsg").textContent = "해시 데이터를 읽지 못했습니다."; }
     };
 
     window.addEventListener("hashchange", () => {
@@ -1115,7 +996,6 @@
         state = normalizeState(parsed);
         persist(false);
         render();
-        document.getElementById("shareStatusMsg").textContent = "변경된 URL 해시를 반영했습니다.";
       } catch {}
     });
 
@@ -1123,6 +1003,8 @@
     document.getElementById("openAddBtn").onclick = () => openModal(null);
     document.getElementById("closeModalBtn").onclick = () => document.getElementById("modalBackdrop").classList.remove("open");
     document.getElementById("itemType").onchange = syncItemFormFields;
+    document.getElementById("itemAmount").oninput = updateMonthlyPreview;
+    document.getElementById("itemTermMonths").oninput = updateMonthlyPreview;
 
     document.getElementById("saveItemBtn").onclick = () => {
       const type = document.getElementById("itemType").value;
@@ -1137,6 +1019,7 @@
         : {
             id: editingId || `item-${Date.now()}`,
             type, name, amount,
+            isTotalAmount: type === "할부" ? true : undefined,
             startDate: date,
             termMonths: Math.max(1, Number(document.getElementById("itemTermMonths").value) || 1),
             earlyPayoff: type === "할부" ? {
@@ -1209,9 +1092,7 @@
       applyYearCalendar(state, state.year);
       persist(true);
       render();
-      document.getElementById("calStatusMsg").textContent = parsed.count
-        ? `${parsed.count}건의 캘린더 휴일 항목을 반영했습니다.`
-        : "감지된 휴일 이벤트가 없어 기본 공휴일을 유지했습니다.";
+      document.getElementById("calStatusMsg").textContent = parsed.count ? `${parsed.count}건의 캘린더 휴일 항목을 반영했습니다.` : "감지된 휴일 이벤트가 없어 기본 공휴일을 유지했습니다.";
     };
 
     document.getElementById("clearCalBtn").onclick = () => {
@@ -1230,27 +1111,12 @@
       if (val === "prev12") {
         const cal = getMonthCalendarStats(state.year - 1, 12, state.importedHolidaysByYear);
         const annualLeaveDays = Math.max(0, Math.min(cal.weekdays, Number(document.getElementById("workAnnualLeave").value) || 0));
-        state.prevYearLastMonth = {
-          year: state.year - 1,
-          month: 12,
-          rank,
-          salary,
-          holidayDays: cal.holidays,
-          annualLeaveDays,
-          workDays: Math.max(0, cal.weekdays - annualLeaveDays)
-        };
+        state.prevYearLastMonth = { year: state.year - 1, month: 12, rank, salary, holidayDays: cal.holidays, annualLeaveDays, workDays: Math.max(0, cal.weekdays - annualLeaveDays) };
       } else {
         const m = clampMonth(val);
         const cal = getMonthCalendarStats(state.year, m, state.importedHolidaysByYear);
         const annualLeaveDays = Math.max(0, Math.min(cal.weekdays, Number(document.getElementById("workAnnualLeave").value) || 0));
-        state.workMonths[m - 1] = {
-          month: m,
-          rank,
-          salary,
-          holidayDays: cal.holidays,
-          annualLeaveDays,
-          workDays: Math.max(0, cal.weekdays - annualLeaveDays)
-        };
+        state.workMonths[m - 1] = { month: m, rank, salary, holidayDays: cal.holidays, annualLeaveDays, workDays: Math.max(0, cal.weekdays - annualLeaveDays) };
       }
       persist(true);
       render();
@@ -1272,9 +1138,7 @@
       render();
     };
 
-    document.querySelectorAll(".nav button").forEach((btn) => {
-      btn.onclick = () => switchTab(btn.dataset.tab);
-    });
+    document.querySelectorAll(".nav button").forEach((btn) => { btn.onclick = () => switchTab(btn.dataset.tab); });
 
     const toggleMonthItemsBtn = document.getElementById("toggleMonthItemsBtn");
     const monthItemsBody = document.getElementById("monthItemsBody");
