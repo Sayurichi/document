@@ -5,31 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>2027 자금 운용 앱</title>
   <style>
-    html, body {
-      max-width: 100%;
-      overflow-x: clip;
-    }
-
-    .app, .card, .sheet, .grid-2, .grid-3, .field {
-      min-width: 0;
-      max-width: 100%;
-    }
-
-  .field input,
-  .field select {
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
-  }
-
-  .grid-2 {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-
-  .grid-3 {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
-  }
     :root {
       --bg: #f6f9ff;
       --surface: #ffffff;
@@ -51,21 +26,25 @@
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-    body {
+    html, body {
       margin: 0;
+      max-width: 100%;
+      overflow-x: clip;
       font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
       background: linear-gradient(180deg, #eaf2ff 0%, var(--bg) 220px);
       color: var(--ink);
       padding-bottom: 86px;
     }
 
-    .app { max-width: 520px; margin: 0 auto; padding: 16px 14px 24px; }
+    .app { max-width: 520px; margin: 0 auto; padding: 16px 14px 24px; min-width: 0; }
 
     .topbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 10px;
       margin-bottom: 14px;
+      min-width: 0;
     }
 
     .topbar h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
@@ -80,6 +59,7 @@
       cursor: pointer;
       background: var(--accent);
       color: #fff;
+      flex-shrink: 0;
     }
 
     .btn.secondary { background: var(--surface-soft); color: var(--ink); border: 1px solid var(--line); }
@@ -92,10 +72,12 @@
       padding: 16px;
       box-shadow: var(--shadow);
       margin-bottom: 12px;
+      min-width: 0;
+      max-width: 100%;
     }
 
-    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
-    .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 13px 14px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 13px 14px; min-width: 0; }
     .kpi .label { font-size: 12px; color: var(--muted); }
     .kpi .val { font-size: 16px; font-weight: 800; margin-top: 4px; }
 
@@ -124,6 +106,7 @@
       border-bottom: 1px dashed var(--line);
       font-size: 14px;
       gap: 10px;
+      min-width: 0;
     }
     .row:last-child { border-bottom: 0; }
 
@@ -157,14 +140,17 @@
       color: var(--ink);
     }
 
-    .matrix-wrap { overflow-x: auto; }
+    .matrix-wrap { overflow-x: auto; max-width: 100%; }
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
     th, td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
     th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface); }
 
-    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; min-width: 0; max-width: 100%; }
     .field label { font-size: 12px; color: var(--muted); font-weight: 700; }
     .field input, .field select {
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
       border: 1px solid var(--line);
       border-radius: 12px;
       padding: 10px 12px;
@@ -178,8 +164,8 @@
       cursor: not-allowed;
     }
 
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; min-width: 0; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; min-width: 0; }
     .toggle-line { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; font-size: 14px; font-weight: 600; }
 
     .nav {
@@ -189,7 +175,7 @@
       backdrop-filter: blur(12px);
       border-top: 1px solid var(--line);
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
       z-index: 20;
     }
@@ -226,6 +212,7 @@
       padding: 18px 16px 28px;
       max-height: 88vh;
       overflow-y: auto;
+      min-width: 0;
     }
 
     .hidden { display: none !important; }
@@ -282,7 +269,7 @@
     <!-- TAB 2: 할부표 -->
     <section id="tab-installments" class="hidden">
       <div class="card">
-        <div style="font-weight:800;margin-bottom:8px;">1~12월 할부 매트릭스 (원 단위)</div>
+        <div style="font-weight:800;margin-bottom:8px;">1~12월 할부 매트릭스 (연도 연장 반영)</div>
         <div class="matrix-wrap">
           <table id="installmentMatrix"></table>
         </div>
@@ -292,7 +279,7 @@
     <!-- TAB 3: 항목관리 -->
     <section id="tab-items" class="hidden">
       <div class="card">
-        <div style="font-weight:800;margin-bottom:8px;">전체 항목 (구독 · 할부 · 수입 · 일시불 지출)</div>
+        <div style="font-weight:800;margin-bottom:8px;">전체 항목 (시작일 + 기간 기준)</div>
         <div id="allItemsList"></div>
       </div>
     </section>
@@ -306,7 +293,7 @@
           <input type="checkbox" id="useFormulaToggle" />
         </div>
         <div class="field">
-          <label>기준 연도 (변경 시 휴일·공휴일/출근일수 자동 재계산)</label>
+          <label>기준 연도 (변경 시 휴일·공휴일/출근일수·장기 할부 자동 연동)</label>
           <input type="number" id="cfgYear" min="2025" max="2035" />
         </div>
         <div class="grid-2">
@@ -331,25 +318,20 @@
           <div class="field"><label>봉급 (2026년 기준, 원)</label><input type="number" id="workSalary" /></div>
         </div>
         <div class="grid-3">
-          <div class="field">
-            <label>출근일수</label>
-            <input type="number" id="workDays" readonly />
-          </div>
-          <div class="field">
-            <label>휴일·공휴일 (자동)</label>
-            <input type="number" id="workHoliday" readonly />
-          </div>
-          <div class="field">
-            <label>연가 일수</label>
-            <input type="number" id="workAnnualLeave" min="0" max="31" />
-          </div>
+          <div class="field"><label>출근일수</label><input type="number" id="workDays" readonly /></div>
+          <div class="field"><label>휴일·공휴일 (자동)</label><input type="number" id="workHoliday" readonly /></div>
+          <div class="field"><label>연가 일수</label><input type="number" id="workAnnualLeave" min="0" max="31" /></div>
         </div>
         <button class="btn secondary" id="saveWorkBtn" style="width:100%;">선택월 계급·봉급·연가 저장</button>
       </div>
 
       <div class="card">
-        <div style="font-weight:800;margin-bottom:10px;">백업 및 초기화</div>
+        <div style="font-weight:800;margin-bottom:10px;">캘린더(단방향) · 백업 및 초기화</div>
         <div class="grid-2">
+          <button class="btn" id="exportIcsYearBtn">올해 일정 .ics</button>
+          <button class="btn secondary" id="exportIcsAllBtn">전체 일정 .ics</button>
+        </div>
+        <div class="grid-2" style="margin-top:8px;">
           <button class="btn secondary" id="exportJsonBtn">JSON 내보내기</button>
           <button class="btn secondary" id="resetSeedBtn">시트 기본값 복원</button>
         </div>
@@ -394,14 +376,14 @@
           <label id="amountLabel">금액 (원)</label>
           <input type="number" id="itemAmount" placeholder="0" />
         </div>
-        <div class="field" id="monthField">
-          <label>발생월 (1~12)</label>
-          <input type="number" id="itemMonth" min="1" max="12" value="1" />
+        <div class="field" id="dateField">
+          <label id="dateLabel">발생일</label>
+          <input type="date" id="itemDate" />
         </div>
       </div>
-      <div class="grid-2" id="rangeFields">
-        <div class="field"><label>시작월 (1~12)</label><input type="number" id="itemStart" min="1" max="12" value="1" /></div>
-        <div class="field"><label>종료월 (1~12)</label><input type="number" id="itemEnd" min="1" max="12" value="12" /></div>
+      <div class="field" id="termField">
+        <label>기간 (개월 수, 2028년 이후 자동 연장)</label>
+        <input type="number" id="itemTermMonths" min="1" max="120" value="1" />
       </div>
 
       <div id="earlyPayoffBox" class="hidden" style="background:var(--surface-soft);border-radius:14px;padding:12px;margin-bottom:10px;">
@@ -411,8 +393,8 @@
         </div>
         <div class="grid-2">
           <div class="field" style="margin-bottom:0;">
-            <label>조기상환월 (1~12)</label>
-            <input type="number" id="earlyMonth" min="1" max="12" value="6" />
+            <label>조기상환일</label>
+            <input type="date" id="earlyDate" />
           </div>
           <div class="field" style="margin-bottom:0;">
             <label>조기상환액 (원)</label>
@@ -433,7 +415,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "cashflow_2027_app_v5";
+    const STORAGE_KEY = "cashflow_2027_app_v6";
     const krw = (n) => `${Math.round(Number(n || 0)).toLocaleString("ko-KR")}원`;
     const clampMonth = (m) => Math.min(12, Math.max(1, Number(m) || 1));
 
@@ -444,45 +426,40 @@
       병장: 1500000
     };
 
-    // 한국 법정 공휴일 및 대체공휴일 (연도별)
     const KR_HOLIDAYS = {
-      2026: [
-        "01-01","02-16","02-17","02-18","03-01","03-02",
-        "05-05","05-24","05-25","06-06","08-15","08-17",
-        "09-24","09-25","09-26","10-03","10-05","10-09","12-25"
-      ],
-      2027: [
-        "01-01","02-06","02-07","02-08","02-09","03-01",
-        "05-05","05-13","06-06","08-15","08-16",
-        "09-14","09-15","09-16","10-03","10-04","10-09","10-11","12-25"
-      ],
-      2028: [
-        "01-01","01-26","01-27","01-28","03-01","05-02",
-        "05-05","06-06","08-15","10-02","10-03","10-04","10-05","10-09","12-25"
-      ],
-      2029: [
-        "01-01","02-12","02-13","02-14","03-01","05-05","05-07",
-        "05-20","05-21","06-06","08-15","09-21","09-22","09-23","09-24","10-03","10-09","12-25"
-      ]
+      2026: ["01-01","02-16","02-17","02-18","03-01","03-02","05-05","05-24","05-25","06-06","08-15","08-17","09-24","09-25","09-26","10-03","10-05","10-09","12-25"],
+      2027: ["01-01","02-06","02-07","02-08","02-09","03-01","05-05","05-13","06-06","08-15","08-16","09-14","09-15","09-16","10-03","10-04","10-09","10-11","12-25"],
+      2028: ["01-01","01-26","01-27","01-28","03-01","05-02","05-05","06-06","08-15","10-02","10-03","10-04","10-05","10-09","12-25"],
+      2029: ["01-01","02-12","02-13","02-14","03-01","05-05","05-07","05-20","05-21","06-06","08-15","09-21","09-22","09-23","09-24","10-03","10-09","12-25"]
     };
-
     const FIXED_HOLIDAYS = ["01-01","03-01","05-05","06-06","08-15","10-03","10-09","12-25"];
+
+    function parseYm(dateStr) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ""));
+      if (!m) return { y: 2027, m: 1, d: 1 };
+      return { y: Number(m[1]), m: clampMonth(m[2]), d: Math.min(28, Math.max(1, Number(m[3]))) };
+    }
+
+    function ymToIndex(y, m) { return y * 12 + (m - 1); }
+
+    function addMonthsDate(dateStr, offset) {
+      const { y, m, d } = parseYm(dateStr);
+      const total = ymToIndex(y, m) + offset;
+      const ny = Math.floor(total / 12);
+      const nm = (total % 12) + 1;
+      const maxD = new Date(ny, nm, 0).getDate();
+      return `${ny}-${String(nm).padStart(2, "0")}-${String(Math.min(d, maxD)).padStart(2, "0")}`;
+    }
 
     function getMonthCalendarStats(year, month) {
       const daysInMonth = new Date(year, month, 0).getDate();
       const holidaySet = new Set(KR_HOLIDAYS[year] || FIXED_HOLIDAYS);
-      let weekdays = 0;
-      let holidays = 0;
-
+      let weekdays = 0, holidays = 0;
       for (let d = 1; d <= daysInMonth; d++) {
-        const dt = new Date(year, month - 1, d);
-        const dow = dt.getDay();
+        const dow = new Date(year, month - 1, d).getDay();
         const key = `${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-        if (dow === 0 || dow === 6 || holidaySet.has(key)) {
-          holidays++;
-        } else {
-          weekdays++;
-        }
+        if (dow === 0 || dow === 6 || holidaySet.has(key)) holidays++;
+        else weekdays++;
       }
       return { daysInMonth, weekdays, holidays };
     }
@@ -493,46 +470,31 @@
         const rank = i < 3 ? "일병" : i < 9 ? "상병" : "병장";
         const cal = getMonthCalendarStats(year, month);
         const annualLeaveDays = 1;
-        return {
-          month,
-          rank,
-          salary: SALARY_2026[rank],
-          holidayDays: cal.holidays,
-          annualLeaveDays,
-          workDays: Math.max(0, cal.weekdays - annualLeaveDays)
-        };
+        return { month, rank, salary: SALARY_2026[rank], holidayDays: cal.holidays, annualLeaveDays, workDays: Math.max(0, cal.weekdays - annualLeaveDays) };
       });
     }
 
     const DEFAULT_YEAR = 2027;
-    // 2026년 12월 27일(일) 기준 현재 잔액 67,432원 - 남은 평일 4일(12/28~12/31) × 11,000원 = 23,432원
     const SEED = {
       year: DEFAULT_YEAR,
       selectedMonth: 1,
       useFormula: false,
       salaryYearStandard: 2026,
-      config: {
-        mealRate: 12200,     // 식대 교통 지원금
-        deductRate: 11000,   // 출근생활비
-        leaveRate: 5000,     // 휴일생활비
-        savings: 550000,
-        leisure: 20000,
-        carryover: 23432     // 전년도 이월금
-      },
+      config: { mealRate: 12200, deductRate: 11000, leaveRate: 5000, savings: 550000, leisure: 20000, carryover: 23432 },
       seedA: [355118, 586001, 686084, 838367, 1344650, 1486383, 1555718, 2154718, 2770718, 3357318, 4230918, 5142118],
       workMonths: buildDefaultWorkMonths(DEFAULT_YEAR),
       items: [
-        { id: "sub-1", type: "구독", name: "NAI 구독료", amount: 34000, startMonth: 1, endMonth: 1, note: "1월 결제 후 해지" },
-        { id: "inst-1", type: "할부", name: "M60 (이월)", amount: 34000, startMonth: 1, endMonth: 2, earlyPayoff: { enabled: false, month: 6, amount: 0 }, note: "2026.12 선납 제외" },
-        { id: "inst-2", type: "할부", name: "FiiO R2R", amount: 47250, startMonth: 1, endMonth: 4, earlyPayoff: { enabled: false, month: 6, amount: 0 }, note: "4개월 할부 완납" },
-        { id: "inst-3", type: "할부", name: "organic", amount: 75667, startMonth: 1, endMonth: 5, earlyPayoff: { enabled: true, month: 6, amount: 529665 }, note: "6월 조기상환" },
-        { id: "one-1", type: "일시불 지출", name: "피규어", month: 1, amount: 60000, note: "일시불 지출" },
-        { id: "inc-1", type: "수입", name: "에디션XS", month: 1, amount: 150000, note: "수입" },
-        { id: "one-2", type: "일시불 지출", name: "엘밤통", month: 2, amount: 35000, note: "일시불 지출" },
-        { id: "inc-2", type: "수입", name: "하이퍼 X", month: 2, amount: 60000, note: "수입" },
-        { id: "one-3", type: "일시불 지출", name: "QC 울트라", month: 3, amount: 240000, note: "일시불 지출" },
-        { id: "one-4", type: "일시불 지출", name: "핸드폰", month: 4, amount: 600000, note: "일시불 지출" },
-        { id: "inc-3", type: "수입", name: "핸드폰 구매지원금", month: 4, amount: 350000, note: "지원금 수입" }
+        { id: "sub-1", type: "구독", name: "NAI 구독료", amount: 34000, startDate: "2027-01-01", termMonths: 1, note: "1월 결제 후 해지" },
+        { id: "inst-1", type: "할부", name: "M60 (이월)", amount: 34000, startDate: "2027-01-01", termMonths: 2, earlyPayoff: { enabled: false, date: "2027-06-01", amount: 0 }, note: "2026.12 선납 제외" },
+        { id: "inst-2", type: "할부", name: "FiiO R2R", amount: 47250, startDate: "2027-01-01", termMonths: 4, earlyPayoff: { enabled: false, date: "2027-06-01", amount: 0 }, note: "4개월 할부 완납" },
+        { id: "inst-3", type: "할부", name: "organic", amount: 75667, startDate: "2027-01-01", termMonths: 5, earlyPayoff: { enabled: true, date: "2027-06-01", amount: 529665 }, note: "6월 조기상환" },
+        { id: "one-1", type: "일시불 지출", name: "피규어", amount: 60000, date: "2027-01-01", note: "일시불 지출" },
+        { id: "inc-1", type: "수입", name: "에디션XS", amount: 150000, date: "2027-01-01", note: "수입" },
+        { id: "one-2", type: "일시불 지출", name: "엘밤통", amount: 35000, date: "2027-02-01", note: "일시불 지출" },
+        { id: "inc-2", type: "수입", name: "하이퍼 X", amount: 60000, date: "2027-02-01", note: "수입" },
+        { id: "one-3", type: "일시불 지출", name: "QC 울트라", amount: 240000, date: "2027-03-01", note: "일시불 지출" },
+        { id: "one-4", type: "일시불 지출", name: "핸드폰", amount: 600000, date: "2027-04-01", note: "일시불 지출" },
+        { id: "inc-3", type: "수입", name: "핸드폰 구매지원금", amount: 350000, date: "2027-04-01", note: "지원금 수입" }
       ]
     };
 
@@ -542,13 +504,7 @@
         const month = idx + 1;
         const cal = getMonthCalendarStats(st.year, month);
         const annualLeaveDays = Number(w.annualLeaveDays ?? 1);
-        return {
-          ...w,
-          month,
-          holidayDays: cal.holidays,
-          annualLeaveDays,
-          workDays: Math.max(0, cal.weekdays - annualLeaveDays)
-        };
+        return { ...w, month, holidayDays: cal.holidays, annualLeaveDays, workDays: Math.max(0, cal.weekdays - annualLeaveDays) };
       });
     }
 
@@ -561,24 +517,13 @@
         ...base,
         ...raw,
         year,
-        config: {
-          ...base.config,
-          ...cfgRaw,
-          carryover: Number(cfgRaw.carryover ?? cfgRaw.initPrevBalance ?? base.config.carryover)
-        },
+        config: { ...base.config, ...cfgRaw, carryover: Number(cfgRaw.carryover ?? cfgRaw.initPrevBalance ?? base.config.carryover) },
         workMonths: Array.isArray(raw.workMonths) && raw.workMonths.length === 12
           ? raw.workMonths.map((w, idx) => {
               const rank = w.rank || base.workMonths[idx].rank;
               const annualLeaveDays = Number(w.annualLeaveDays ?? 1);
               const cal = getMonthCalendarStats(year, idx + 1);
-              return {
-                month: idx + 1,
-                rank,
-                salary: Number(w.salary) > 0 ? Number(w.salary) : (SALARY_2026[rank] ?? base.workMonths[idx].salary),
-                holidayDays: cal.holidays,
-                annualLeaveDays,
-                workDays: Math.max(0, cal.weekdays - annualLeaveDays)
-              };
+              return { month: idx + 1, rank, salary: Number(w.salary) > 0 ? Number(w.salary) : (SALARY_2026[rank] ?? base.workMonths[idx].salary), holidayDays: cal.holidays, annualLeaveDays, workDays: Math.max(0, cal.weekdays - annualLeaveDays) };
             })
           : buildDefaultWorkMonths(year)
       };
@@ -587,27 +532,30 @@
         const type = it.type === "매각" ? "수입" : it.type;
         const name = String(it.name || "").replace(/\s*매각$/g, "").trim() || "항목";
         if (type === "수입" || type === "일시불 지출") {
+          const m = clampMonth(it.month ?? it.startMonth ?? 1);
           return {
             id: it.id || `item-${Math.random().toString(36).slice(2, 8)}`,
-            type,
-            name,
+            type, name,
             amount: Math.abs(Number(it.amount) || 0),
-            month: clampMonth(it.month ?? it.startMonth ?? 1),
+            date: it.date || `${year}-${String(m).padStart(2, "0")}-01`,
             note: it.note || ""
           };
         }
-        const legacyEarly = it.earlyPayoff || (it.earlyJuneAmount ? { enabled: true, month: 6, amount: Number(it.earlyJuneAmount) } : { enabled: false, month: 6, amount: 0 });
+        const sM = clampMonth(it.startMonth ?? it.month ?? 1);
+        const eM = clampMonth(it.endMonth ?? sM);
+        const legacyTerm = Math.max(1, eM - sM + 1);
+        const earlyRaw = it.earlyPayoff || (it.earlyJuneAmount ? { enabled: true, month: 6, amount: Number(it.earlyJuneAmount) } : { enabled: false, month: 6, amount: 0 });
         return {
           id: it.id || `item-${Math.random().toString(36).slice(2, 8)}`,
           type: type === "구독" ? "구독" : "할부",
           name,
           amount: Math.abs(Number(it.amount) || 0),
-          startMonth: clampMonth(it.startMonth ?? it.month ?? 1),
-          endMonth: clampMonth(it.endMonth ?? it.startMonth ?? 12),
+          startDate: it.startDate || `${year}-${String(sM).padStart(2, "0")}-01`,
+          termMonths: Math.max(1, Number(it.termMonths ?? legacyTerm) || 1),
           earlyPayoff: {
-            enabled: Boolean(legacyEarly.enabled),
-            month: clampMonth(legacyEarly.month ?? 6),
-            amount: Math.abs(Number(legacyEarly.amount) || 0)
+            enabled: Boolean(earlyRaw.enabled),
+            date: earlyRaw.date || `${year}-${String(clampMonth(earlyRaw.month ?? 6)).padStart(2, "0")}-01`,
+            amount: Math.abs(Number(earlyRaw.amount) || 0)
           },
           note: it.note || ""
         };
@@ -616,36 +564,33 @@
     }
 
     let state = (() => {
-      try {
-        return normalizeState(JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"));
-      } catch {
-        return structuredClone(SEED);
-      }
+      try { return normalizeState(JSON.parse(localStorage.getItem(STORAGE_KEY) || "null")); }
+      catch { return structuredClone(SEED); }
     })();
 
     let editingId = null;
-
     function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+    function getRecurringMonthAmount(it, year, month) {
+      const targetIdx = ymToIndex(year, month);
+      const s = parseYm(it.startDate);
+      const startIdx = ymToIndex(s.y, s.m);
+      const endIdx = startIdx + Math.max(1, Number(it.termMonths || 1)) - 1;
+
+      if (it.type === "할부" && it.earlyPayoff?.enabled) {
+        const ep = parseYm(it.earlyPayoff.date);
+        const epIdx = ymToIndex(ep.y, ep.m);
+        if (targetIdx === epIdx) return Number(it.earlyPayoff.amount || 0);
+        if (targetIdx >= startIdx && targetIdx <= endIdx && targetIdx < epIdx) return Number(it.amount || 0);
+        return 0;
+      }
+      return (targetIdx >= startIdx && targetIdx <= endIdx) ? Number(it.amount || 0) : 0;
+    }
 
     function calcMonthDeduction(mIdx) {
       const w = state.workMonths[mIdx];
       const totalRestDays = Number(w.holidayDays || 0) + Number(w.annualLeaveDays || 0);
-      return (
-        Number(w.workDays || 0) * Number(state.config.deductRate || 0) +
-        totalRestDays * Number(state.config.leaveRate || 0) +
-        Number(state.config.savings || 0) +
-        Number(state.config.leisure || 0)
-      );
-    }
-
-    function getInstallmentMonthAmount(it, m) {
-      const ep = it.earlyPayoff;
-      if (ep && ep.enabled) {
-        if (m === ep.month) return Number(ep.amount || 0);
-        if (m >= it.startMonth && m <= it.endMonth && m < ep.month) return Number(it.amount || 0);
-        return 0;
-      }
-      return (m >= it.startMonth && m <= it.endMonth) ? Number(it.amount || 0) : 0;
+      return Number(w.workDays || 0) * Number(state.config.deductRate || 0) + totalRestDays * Number(state.config.leaveRate || 0) + Number(state.config.savings || 0) + Number(state.config.leisure || 0);
     }
 
     function calcPlan() {
@@ -663,48 +608,84 @@
         const entries = [];
 
         for (const it of state.items) {
-          if (it.type === "구독" && m >= it.startMonth && m <= it.endMonth) {
-            sub += it.amount;
-            entries.push({ ...it, signed: -it.amount });
+          if (it.type === "구독") {
+            const amt = getRecurringMonthAmount(it, state.year, m);
+            if (amt > 0) { sub += amt; entries.push({ ...it, signed: -amt }); }
           } else if (it.type === "할부") {
-            const amt = getInstallmentMonthAmount(it, m);
+            const amt = getRecurringMonthAmount(it, state.year, m);
             if (amt > 0) {
               inst += amt;
-              const tag = (it.earlyPayoff?.enabled && it.earlyPayoff.month === m) ? `${it.name} (조기상환)` : it.name;
-              entries.push({ ...it, name: tag, signed: -amt });
+              const ep = parseYm(it.earlyPayoff?.date);
+              const isEarly = it.earlyPayoff?.enabled && ep.y === state.year && ep.m === m;
+              entries.push({ ...it, name: isEarly ? `${it.name} (조기상환)` : it.name, signed: -amt });
             }
-          } else if (it.type === "수입" && m === it.month) {
-            flow += it.amount;
-            entries.push({ ...it, signed: it.amount });
-          } else if (it.type === "일시불 지출" && m === it.month) {
-            flow -= it.amount;
-            entries.push({ ...it, signed: -it.amount });
+          } else if (it.type === "수입" || it.type === "일시불 지출") {
+            const d = parseYm(it.date);
+            if (d.y === state.year && d.m === m) {
+              const signed = it.type === "수입" ? it.amount : -it.amount;
+              flow += signed;
+              entries.push({ ...it, signed });
+            }
           }
         }
 
         const b = flow - sub - inst;
         const end = a + b;
-        months.push({
-          m,
-          rank: w.rank,
-          salary: w.salary,
-          workDays: w.workDays,
-          holidayDays: w.holidayDays,
-          annualLeaveDays: w.annualLeaveDays,
-          prevEnd,
-          deduction,
-          a, sub, inst, flow, b, end, entries
-        });
+        months.push({ m, rank: w.rank, salary: w.salary, workDays: w.workDays, holidayDays: w.holidayDays, annualLeaveDays: w.annualLeaveDays, prevEnd, deduction, a, sub, inst, flow, b, end, entries });
         prevEnd = end;
       }
       return months;
     }
 
+    function buildIcs(includeAllYears) {
+      const lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Sayurichi//CashflowApp//KO",
+        "CALSCALE:GREGORIAN"
+      ];
+      const stamp = new Date().toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+
+      for (const it of state.items) {
+        if (it.type === "수입" || it.type === "일시불 지출") {
+          const d = parseYm(it.date);
+          if (!includeAllYears && d.y !== state.year) continue;
+          const dt = it.date.replace(/-/g, "");
+          lines.push("BEGIN:VEVENT", `UID:${it.id}-${dt}@cashflow`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${dt}`, `SUMMARY:[${it.type}] ${it.name} (${krw(it.amount)})`, "END:VEVENT");
+        } else {
+          const term = Math.max(1, Number(it.termMonths || 1));
+          for (let k = 0; k < term; k++) {
+            const dtStr = addMonthsDate(it.startDate, k);
+            const d = parseYm(dtStr);
+            if (!includeAllYears && d.y !== state.year) continue;
+            const ep = it.earlyPayoff?.enabled ? parseYm(it.earlyPayoff.date) : null;
+            if (ep && ymToIndex(d.y, d.m) >= ymToIndex(ep.y, ep.m)) break;
+            const dt = dtStr.replace(/-/g, "");
+            lines.push("BEGIN:VEVENT", `UID:${it.id}-${k}-${dt}@cashflow`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${dt}`, `SUMMARY:[${it.type}] ${it.name} ${k + 1}/${term}회차 (${krw(it.amount)})`, "END:VEVENT");
+          }
+          if (it.earlyPayoff?.enabled && Number(it.earlyPayoff.amount) > 0) {
+            const ep = parseYm(it.earlyPayoff.date);
+            if (includeAllYears || ep.y === state.year) {
+              const dt = it.earlyPayoff.date.replace(/-/g, "");
+              lines.push("BEGIN:VEVENT", `UID:${it.id}-early-${dt}@cashflow`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${dt}`, `SUMMARY:[조기상환] ${it.name} (${krw(it.earlyPayoff.amount)})`, "END:VEVENT");
+            }
+          }
+        }
+      }
+      lines.push("END:VCALENDAR");
+
+      const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = includeAllYears ? "cashflow-all-years.ics" : `cashflow-${state.year}.ics`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
     function switchTab(tab) {
       document.querySelectorAll(".nav button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
-      ["overview", "installments", "items", "settings"].forEach((t) => {
-        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
-      });
+      ["overview", "installments", "items", "settings"].forEach((t) => document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab));
     }
 
     function render() {
@@ -714,8 +695,7 @@
       const totalExp = plan.reduce((acc, x) => acc + x.sub + x.inst + Math.max(0, -x.flow), 0);
 
       document.getElementById("appTitle").textContent = `${state.year} 자금 운용`;
-      document.getElementById("modeSubtitle").textContent =
-        state.useFormula ? `${state.year}년 자동 계산 · 2026년 봉급 기준` : `시트 기준값 모드 · ${state.year}년 달력 연동`;
+      document.getElementById("modeSubtitle").textContent = state.useFormula ? `${state.year}년 자동 계산 · 2026년 봉급 기준` : `시트 기준값 모드 · ${state.year}년 달력 연동`;
 
       const strip = document.getElementById("monthStrip");
       strip.innerHTML = "";
@@ -734,9 +714,7 @@
 
       const earlyItems = state.items.filter((i) => i.type === "할부" && i.earlyPayoff?.enabled);
       const earlySum = earlyItems.reduce((s, i) => s + Number(i.earlyPayoff.amount || 0), 0);
-      document.getElementById("earlyPayoffText").textContent = earlyItems.length
-        ? `조기상환 적용 중 ${earlyItems.length}건 · 합계 ${krw(earlySum)}`
-        : "조기상환 설정된 할부 없음";
+      document.getElementById("earlyPayoffText").textContent = earlyItems.length ? `조기상환 적용 중 ${earlyItems.length}건 · 합계 ${krw(earlySum)}` : "조기상환 설정된 할부 없음";
 
       document.getElementById("rankSalaryInfo").textContent = `${cur.rank} · ${krw(cur.salary)}`;
       document.getElementById("prevInfo").textContent = krw(cur.prevEnd);
@@ -749,40 +727,20 @@
 
       const badgeClass = (t) => t === "구독" ? "b-sub" : t === "할부" ? "b-inst" : t === "수입" ? "b-inc" : "b-exp";
       document.getElementById("monthItemsList").innerHTML = cur.entries.length
-        ? cur.entries.map((e) => `
-            <div class="row">
-              <div><span class="badge ${badgeClass(e.type)}">${e.type}</span>${e.name}</div>
-              <strong style="color:${e.signed >= 0 ? "#047857" : "#be123c"}">${e.signed >= 0 ? "+" : "-"}${krw(Math.abs(e.signed))}</strong>
-            </div>
-          `).join("")
+        ? cur.entries.map((e) => `<div class="row"><div><span class="badge ${badgeClass(e.type)}">${e.type}</span>${e.name}</div><strong style="color:${e.signed >= 0 ? "#047857" : "#be123c"}">${e.signed >= 0 ? "+" : "-"}${krw(Math.abs(e.signed))}</strong></div>`).join("")
         : `<div class="sub">선택월 변동 항목이 없습니다.</div>`;
 
       const matrix = document.getElementById("installmentMatrix");
       const instItems = state.items.filter((i) => i.type === "할부");
       const head = `<tr><th>항목</th>${plan.map((p) => `<th>${p.m}월</th>`).join("")}</tr>`;
-      const body = instItems.map((it) => {
-        const cells = plan.map((p) => {
-          const amt = getInstallmentMonthAmount(it, p.m);
-          return `<td>${amt ? krw(amt) : "-"}</td>`;
-        }).join("");
-        return `<tr><td>${it.name}</td>${cells}</tr>`;
-      }).join("");
+      const body = instItems.map((it) => `<tr><td>${it.name}</td>${plan.map((p) => { const amt = getRecurringMonthAmount(it, state.year, p.m); return `<td>${amt ? krw(amt) : "-"}</td>`; }).join("")}</tr>`).join("");
       matrix.innerHTML = head + body;
 
       document.getElementById("allItemsList").innerHTML = state.items.map((it) => {
-        const period = (it.type === "수입" || it.type === "일시불 지출")
-          ? `${it.month}월`
-          : `${it.startMonth}~${it.endMonth}월${it.earlyPayoff?.enabled ? ` · ${it.earlyPayoff.month}월 조기 ${krw(it.earlyPayoff.amount)}` : ""}`;
-        return `
-          <div class="row" style="cursor:pointer;" onclick="openModal('${it.id}')">
-            <div>
-              <span class="badge ${badgeClass(it.type)}">${it.type}</span>
-              <strong>${it.name}</strong>
-              <div class="sub">${period}${it.note ? ` · ${it.note}` : ""}</div>
-            </div>
-            <strong>${krw(it.amount)}</strong>
-          </div>
-        `;
+        const meta = (it.type === "수입" || it.type === "일시불 지출")
+          ? `${it.date}`
+          : `${it.startDate} · ${it.termMonths}개월${it.earlyPayoff?.enabled ? ` · 조기 ${it.earlyPayoff.date} ${krw(it.earlyPayoff.amount)}` : ""}`;
+        return `<div class="row" style="cursor:pointer;" onclick="openModal('${it.id}')"><div><span class="badge ${badgeClass(it.type)}">${it.type}</span><strong>${it.name}</strong><div class="sub">${meta}${it.note ? ` · ${it.note}` : ""}</div></div><strong>${krw(it.amount)}</strong></div>`;
       }).join("");
 
       document.getElementById("useFormulaToggle").checked = !!state.useFormula;
@@ -816,8 +774,8 @@
     function syncItemFormFields() {
       const t = document.getElementById("itemType").value;
       const isSingle = t === "수입" || t === "일시불 지출";
-      document.getElementById("monthField").classList.toggle("hidden", !isSingle);
-      document.getElementById("rangeFields").classList.toggle("hidden", isSingle);
+      document.getElementById("dateLabel").textContent = isSingle ? "발생일" : "시작일";
+      document.getElementById("termField").classList.toggle("hidden", isSingle);
       document.getElementById("earlyPayoffBox").classList.toggle("hidden", t !== "할부");
       document.getElementById("amountLabel").textContent = t === "할부" ? "월 납부액 (원)" : "금액 (원)";
     }
@@ -826,6 +784,7 @@
       editingId = id;
       const delBtn = document.getElementById("deleteItemBtn");
       const saveBtn = document.getElementById("saveItemBtn");
+      const defaultDate = `${state.year}-${String(state.selectedMonth).padStart(2, "0")}-01`;
       if (id) {
         const it = state.items.find((x) => x.id === id);
         if (!it) return;
@@ -833,11 +792,10 @@
         document.getElementById("itemType").value = it.type;
         document.getElementById("itemName").value = it.name;
         document.getElementById("itemAmount").value = it.amount;
-        document.getElementById("itemMonth").value = it.month || state.selectedMonth;
-        document.getElementById("itemStart").value = it.startMonth || 1;
-        document.getElementById("itemEnd").value = it.endMonth || 12;
+        document.getElementById("itemDate").value = it.date || it.startDate || defaultDate;
+        document.getElementById("itemTermMonths").value = it.termMonths || 1;
         document.getElementById("earlyEnabled").checked = Boolean(it.earlyPayoff?.enabled);
-        document.getElementById("earlyMonth").value = it.earlyPayoff?.month || 6;
+        document.getElementById("earlyDate").value = it.earlyPayoff?.date || `${state.year}-06-01`;
         document.getElementById("earlyAmount").value = it.earlyPayoff?.amount || 0;
         document.getElementById("itemNote").value = it.note || "";
         delBtn.classList.remove("hidden");
@@ -847,11 +805,10 @@
         document.getElementById("itemType").value = "할부";
         document.getElementById("itemName").value = "";
         document.getElementById("itemAmount").value = "";
-        document.getElementById("itemMonth").value = state.selectedMonth;
-        document.getElementById("itemStart").value = state.selectedMonth;
-        document.getElementById("itemEnd").value = 12;
+        document.getElementById("itemDate").value = defaultDate;
+        document.getElementById("itemTermMonths").value = 1;
         document.getElementById("earlyEnabled").checked = false;
-        document.getElementById("earlyMonth").value = 6;
+        document.getElementById("earlyDate").value = `${state.year}-06-01`;
         document.getElementById("earlyAmount").value = "";
         document.getElementById("itemNote").value = "";
         delBtn.classList.add("hidden");
@@ -870,21 +827,20 @@
       const type = document.getElementById("itemType").value;
       const name = document.getElementById("itemName").value.trim();
       const amount = Math.abs(Number(document.getElementById("itemAmount").value) || 0);
+      const date = document.getElementById("itemDate").value || `${state.year}-01-01`;
       const note = document.getElementById("itemNote").value.trim();
       if (!name || amount <= 0) return;
 
       const payload = (type === "수입" || type === "일시불 지출")
-        ? { id: editingId || `item-${Date.now()}`, type, name, amount, month: clampMonth(document.getElementById("itemMonth").value), note }
+        ? { id: editingId || `item-${Date.now()}`, type, name, amount, date, note }
         : {
             id: editingId || `item-${Date.now()}`,
-            type,
-            name,
-            amount,
-            startMonth: clampMonth(document.getElementById("itemStart").value),
-            endMonth: clampMonth(document.getElementById("itemEnd").value),
+            type, name, amount,
+            startDate: date,
+            termMonths: Math.max(1, Number(document.getElementById("itemTermMonths").value) || 1),
             earlyPayoff: type === "할부" ? {
               enabled: document.getElementById("earlyEnabled").checked,
-              month: clampMonth(document.getElementById("earlyMonth").value),
+              date: document.getElementById("earlyDate").value || `${state.year}-06-01`,
               amount: Math.abs(Number(document.getElementById("earlyAmount").value) || 0)
             } : undefined,
             note
@@ -908,9 +864,7 @@
     document.getElementById("saveCfgBtn").onclick = () => {
       state.useFormula = document.getElementById("useFormulaToggle").checked;
       const newYear = Number(document.getElementById("cfgYear").value) || DEFAULT_YEAR;
-      if (newYear !== state.year) {
-        applyYearCalendar(state, newYear);
-      }
+      if (newYear !== state.year) applyYearCalendar(state, newYear);
       state.config.mealRate = Number(document.getElementById("cfgMealRate").value || 0);
       state.config.deductRate = Number(document.getElementById("cfgDeductRate").value || 0);
       state.config.leaveRate = Number(document.getElementById("cfgLeaveRate").value || 0);
@@ -937,6 +891,9 @@
       render();
     };
 
+    document.getElementById("exportIcsYearBtn").onclick = () => buildIcs(false);
+    document.getElementById("exportIcsAllBtn").onclick = () => buildIcs(true);
+
     document.getElementById("exportJsonBtn").onclick = async () => {
       const txt = JSON.stringify(state);
       document.getElementById("importJsonInput").value = txt;
@@ -944,11 +901,7 @@
     };
 
     document.getElementById("importJsonBtn").onclick = () => {
-      try {
-        state = normalizeState(JSON.parse(document.getElementById("importJsonInput").value));
-        persist();
-        render();
-      } catch {}
+      try { state = normalizeState(JSON.parse(document.getElementById("importJsonInput").value)); persist(); render(); } catch {}
     };
 
     document.getElementById("resetSeedBtn").onclick = () => {
