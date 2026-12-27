@@ -249,7 +249,10 @@
       </div>
 
       <div class="card">
-        <div class="row"><span>계급 / 2026 봉급</span><strong id="rankSalaryInfo">-</strong></div>
+        <div class="row"><span>계급</span><strong id="rankInfo">-</strong></div>
+        <div class="row"><span>봉급 (2026년 기준)</span><strong id="salaryInfo">0원</strong></div>
+        <div class="row"><span>근로지원금 (식대 교통 지원금)</span><strong id="mealSupportInfo">0원</strong></div>
+        <div class="row"><span>봉급 + 근로지원금 합계</span><strong id="payTotalInfo">0원</strong></div>
         <div class="row"><span>전월 잔고 (1월은 전년도 이월금)</span><strong id="prevInfo">0원</strong></div>
         <div class="row"><span>출근 / 휴일·공휴일 / 연가</span><strong id="daysInfo">-</strong></div>
         <div class="row"><span>당월 공제액</span><strong id="deductionInfo">0원</strong></div>
@@ -265,7 +268,7 @@
       </div>
 
       <div class="formula-box">
-        <strong>가용 자금(A)</strong> = 전월 월급(2026년 봉급 + 출근일수×식대 교통 지원금) + 전월 잔고 − 당월 공제<br/>
+        <strong>가용 자금(A)</strong> = (봉급 + 근로지원금) + 전월 잔고 − 당월 공제<br/>
         <strong>당월 공제</strong> = 출근일수×출근생활비 + (휴일·공휴일 + 연가)×휴일생활비 + 적금 + 여가비
       </div>
     </section>
@@ -719,7 +722,9 @@
 
         const b = flow - sub - inst;
         const end = a + b;
-        months.push({ m, rank: w.rank, salary: w.salary, workDays: w.workDays, holidayDays: w.holidayDays, annualLeaveDays: w.annualLeaveDays, prevEnd, deduction, a, sub, inst, flow, b, end, entries });
+        const mealSupport = Number(w.workDays || 0) * Number(state.config.mealRate || 0);
+        const payTotal = Number(w.salary || 0) + mealSupport;
+        months.push({ m, rank: w.rank, salary: w.salary, mealSupport, payTotal, workDays: w.workDays, holidayDays: w.holidayDays, annualLeaveDays: w.annualLeaveDays, prevEnd, deduction, a, sub, inst, flow, b, end, entries });
         prevEnd = end;
       }
       return months;
@@ -761,7 +766,10 @@
       const earlySum = earlyItems.reduce((s, i) => s + Number(i.earlyPayoff.amount || 0), 0);
       document.getElementById("earlyPayoffText").textContent = earlyItems.length ? `조기상환 적용 중 ${earlyItems.length}건 · 합계 ${krw(earlySum)}` : "조기상환 설정된 할부 없음";
 
-      document.getElementById("rankSalaryInfo").textContent = `${cur.rank} · ${krw(cur.salary)}`;
+      document.getElementById("rankInfo").textContent = cur.rank;
+      document.getElementById("salaryInfo").textContent = krw(cur.salary);
+      document.getElementById("mealSupportInfo").textContent = krw(cur.mealSupport);
+      document.getElementById("payTotalInfo").textContent = krw(cur.payTotal);
       document.getElementById("prevInfo").textContent = krw(cur.prevEnd);
       document.getElementById("daysInfo").textContent = `${cur.workDays}일 / ${cur.holidayDays}일 / ${cur.annualLeaveDays}일`;
       document.getElementById("deductionInfo").textContent = `-${krw(cur.deduction)}`;
