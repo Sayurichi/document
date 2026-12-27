@@ -304,7 +304,7 @@
           <strong class="amt" id="rankInfo">-</strong>
         </div>
         <div class="row">
-          <span>전월 급여 합계<span class="row-note" id="prevPayNote">당월 지출 재원 (봉급+근로지원금)</span></span>
+          <span>전월 급여 합계<span class="row-note" id="prevPayNote">직전 연도 12월 캘린더 기준</span></span>
           <strong class="amt" id="prevPayTotalInfo">0원</strong>
         </div>
         <div class="row">
@@ -531,7 +531,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "cashflow_app_v8_prevpay";
+    const STORAGE_KEY = "cashflow_app_v9_prev_dec";
     const krw = (n) => `${Math.round(Number(n || 0)).toLocaleString("ko-KR")}원`;
     const fmtDotDate = (dateStr) => {
       const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ""));
@@ -563,30 +563,8 @@
 
     function ymToIndex(y, m) { return y * 12 + (m - 1); }
 
-    function getEasterDate(year) {
-      const a = year % 19;
-      const b = Math.floor(year / 100);
-      const c = year % 100;
-      const d = Math.floor(b / 4);
-      const e = b % 4;
-      const f = Math.floor((b + 8) / 25);
-      const g = Math.floor((b - f + 1) / 3);
-      const h = (19 * a + b - d - g + 15) % 30;
-      const i = Math.floor(c / 4);
-      const k = c % 4;
-      const l = (32 + 2 * e + 2 * i - h - k) % 7;
-      const m = Math.floor((a + 11 * h + 22 * l) / 451);
-      const month = Math.floor((h + l - 7 * m + 114) / 31);
-      const day = ((h + l - 7 * m + 114) % 31) + 1;
-      return new Date(year, month - 1, day);
-    }
-
     function getHolidaySetForYear(year, importedHolidaysByYear = {}) {
       const set = new Set(KR_HOLIDAYS[year] || FIXED_HOLIDAYS);
-      if (year >= 2025) {
-        const buddha = new Date(getEasterDate(year).getTime() + 42 * 86400000);
-        set.add(`${String(buddha.getMonth() + 1).padStart(2, "0")}-${String(buddha.getDate()).padStart(2, "0")}`);
-      }
       const imported = importedHolidaysByYear[year] || [];
       for (const md of imported) set.add(md);
       return set;
@@ -604,6 +582,23 @@
         else weekdays++;
       }
       return { daysInMonth, weekdays, holidays };
+    }
+
+    function buildPrevYearLastMonth(year, importedHolidaysByYear = {}, prevRaw = null) {
+      const prevYear = (Number(year) || 2027) - 1;
+      const cal = getMonthCalendarStats(prevYear, 12, importedHolidaysByYear);
+      const rank = prevRaw?.rank || "일병";
+      const annualLeaveDays = Math.max(0, Math.min(cal.weekdays, Number(prevRaw?.annualLeaveDays ?? 1)));
+      const salary = Number(prevRaw?.salary) > 0 ? Number(prevRaw.salary) : (SALARY_2026[rank] ?? 900000);
+      return {
+        year: prevYear,
+        month: 12,
+        rank,
+        salary,
+        holidayDays: cal.holidays,
+        annualLeaveDays,
+        workDays: Math.max(0, cal.weekdays - annualLeaveDays)
+      };
     }
 
     function buildDefaultWorkMonths(year, importedHolidaysByYear = {}) {
@@ -625,6 +620,7 @@
       importedHolidaysByYear: {},
       config: { mealRate: 12200, deductRate: 11000, leaveRate: 5000, savings: 550000, leisure: 20000, carryover: 23432 },
       seedA: [355118, 586001, 686084, 838367, 1344650, 1486383, 1555718, 2154718, 2770718, 3357318, 4230918, 5142118],
+      prevYearLastMonth: buildPrevYearLastMonth(DEFAULT_YEAR, {}),
       workMonths: buildDefaultWorkMonths(DEFAULT_YEAR, {}),
       items: [
         { id: "sub-1", type: "구독", name: "NAI 구독료", amount: 34000, startDate: "2027-01-01", termMonths: 1, note: "1월 결제 후 해지" },
@@ -644,6 +640,7 @@
     function applyYearCalendar(st, year) {
       st.year = Number(year) || DEFAULT_YEAR;
       const imported = st.importedHolidaysByYear || {};
+      st.prevYearLastMonth = buildPrevYearLastMonth(st.year, imported, st.prevYearLastMonth);
       st.workMonths = st.workMonths.map((w, idx) => {
         const month = idx + 1;
         const cal = getMonthCalendarStats(st.year, month, imported);
@@ -694,6 +691,7 @@
         year,
         importedHolidaysByYear: imported,
         config: { ...base.config, ...cfgRaw, carryover: Number(cfgRaw.carryover ?? cfgRaw.initPrevBalance ?? base.config.carryover) },
+        prevYearLastMonth: buildPrevYearLastMonth(year, imported, raw.prevYearLastMonth),
         workMonths: Array.isArray(raw.workMonths) && raw.workMonths.length === 12
           ? raw.workMonths.map((w, idx) => {
               const rank = w.rank || base.workMonths[idx].rank;
@@ -775,15 +773,15 @@
     function calcPlan() {
       const months = [];
       let prevEnd = Number(state.config.carryover || 0);
-      let prevPayTotal = null;
+      const prevDec = state.prevYearLastMonth || buildPrevYearLastMonth(state.year, state.importedHolidaysByYear);
+      let prevPayTotal = Number(prevDec.salary || 0) + Number(prevDec.workDays || 0) * Number(state.config.mealRate || 0);
 
       for (let m = 1; m <= 12; m++) {
         const w = state.workMonths[m - 1];
         const mealSupport = Number(w.workDays || 0) * Number(state.config.mealRate || 0);
         const payTotal = Number(w.salary || 0) + mealSupport;
 
-        // 당월에 쓰는 돈의 급여 재원은 전월 수령액(1월은 기준 급여와 동일하게 시작)
-        const sourcePayTotal = prevPayTotal === null ? payTotal : prevPayTotal;
+        const sourcePayTotal = prevPayTotal;
         const deduction = calcMonthDeduction(m - 1);
         const formulaA = sourcePayTotal + prevEnd - deduction;
         const a = state.useFormula ? formulaA : Number(state.seedA[m - 1] || 0);
@@ -878,7 +876,9 @@
       document.getElementById("earlyPayoffText").textContent = earlyItems.length ? `조기상환 적용 중 ${earlyItems.length}건 · 합계 ${krw(earlySum)}` : "조기상환 설정된 할부 없음";
 
       document.getElementById("rankInfo").textContent = cur.rank;
-      document.getElementById("prevPayNote").textContent = cur.m === 1 ? "1월 초기 기준 급여" : `${cur.m - 1}월 수령 급여 (당월 재원)`;
+      document.getElementById("prevPayNote").textContent = cur.m === 1
+        ? `${state.year - 1}년 12월 캘린더 기준 (${state.prevYearLastMonth.workDays}일 출근)`
+        : `${cur.m - 1}월 수령 급여 (당월 재원)`;
       document.getElementById("prevPayTotalInfo").textContent = krw(cur.sourcePayTotal);
       document.getElementById("salaryInfo").textContent = krw(cur.salary);
       document.getElementById("mealSupportInfo").textContent = krw(cur.mealSupport);
@@ -938,16 +938,18 @@
 
       const wmSel = document.getElementById("workMonthSelect");
       if (!wmSel.options.length) {
-        wmSel.innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${i + 1}월</option>`).join("");
+        wmSel.innerHTML = `<option value="prev12">전월 (${state.year - 1}.12)</option>` + Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${i + 1}월</option>`).join("");
         wmSel.value = String(state.selectedMonth);
         wmSel.onchange = fillWorkForm;
+      } else {
+        wmSel.options[0].textContent = `전월 (${state.year - 1}.12)`;
       }
       fillWorkForm();
     }
 
     function fillWorkForm() {
-      const m = clampMonth(document.getElementById("workMonthSelect").value);
-      const w = state.workMonths[m - 1];
+      const val = document.getElementById("workMonthSelect").value;
+      const w = val === "prev12" ? state.prevYearLastMonth : state.workMonths[clampMonth(val) - 1];
       document.getElementById("workRank").value = w.rank;
       document.getElementById("workSalary").value = w.salary;
       document.getElementById("workDays").value = w.workDays;
@@ -1099,6 +1101,7 @@
 
     document.getElementById("clearCalBtn").onclick = () => {
       delete state.importedHolidaysByYear[state.year];
+      delete state.importedHolidaysByYear[state.year - 1];
       applyYearCalendar(state, state.year);
       persist();
       render();
@@ -1106,17 +1109,34 @@
     };
 
     document.getElementById("saveWorkBtn").onclick = () => {
-      const m = clampMonth(document.getElementById("workMonthSelect").value);
-      const cal = getMonthCalendarStats(state.year, m, state.importedHolidaysByYear);
-      const annualLeaveDays = Math.max(0, Math.min(cal.weekdays, Number(document.getElementById("workAnnualLeave").value) || 0));
-      state.workMonths[m - 1] = {
-        month: m,
-        rank: document.getElementById("workRank").value.trim() || "상병",
-        salary: Number(document.getElementById("workSalary").value || 0),
-        holidayDays: cal.holidays,
-        annualLeaveDays,
-        workDays: Math.max(0, cal.weekdays - annualLeaveDays)
-      };
+      const val = document.getElementById("workMonthSelect").value;
+      const rank = document.getElementById("workRank").value.trim() || "상병";
+      const salary = Number(document.getElementById("workSalary").value || 0);
+      if (val === "prev12") {
+        const cal = getMonthCalendarStats(state.year - 1, 12, state.importedHolidaysByYear);
+        const annualLeaveDays = Math.max(0, Math.min(cal.weekdays, Number(document.getElementById("workAnnualLeave").value) || 0));
+        state.prevYearLastMonth = {
+          year: state.year - 1,
+          month: 12,
+          rank,
+          salary,
+          holidayDays: cal.holidays,
+          annualLeaveDays,
+          workDays: Math.max(0, cal.weekdays - annualLeaveDays)
+        };
+      } else {
+        const m = clampMonth(val);
+        const cal = getMonthCalendarStats(state.year, m, state.importedHolidaysByYear);
+        const annualLeaveDays = Math.max(0, Math.min(cal.weekdays, Number(document.getElementById("workAnnualLeave").value) || 0));
+        state.workMonths[m - 1] = {
+          month: m,
+          rank,
+          salary,
+          holidayDays: cal.holidays,
+          annualLeaveDays,
+          workDays: Math.max(0, cal.weekdays - annualLeaveDays)
+        };
+      }
       persist();
       render();
     };
