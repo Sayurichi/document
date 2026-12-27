@@ -218,6 +218,7 @@
 
     .hint { font-size: 12px; color: var(--muted); line-height: 1.5; margin-top: 4px; }
     .status-msg { font-size: 12px; color: var(--accent); font-weight: 700; margin-top: 8px; min-height: 16px; }
+    .amt { white-space: nowrap; flex-shrink: 0; font-variant-numeric: tabular-nums; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -434,6 +435,11 @@
   <script>
     const STORAGE_KEY = "cashflow_app_v7";
     const krw = (n) => `${Math.round(Number(n || 0)).toLocaleString("ko-KR")}원`;
+    const fmtDotDate = (dateStr) => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ""));
+      if (!m) return String(dateStr || "");
+      return `${m[1]}.${m[2]}.${m[3]}`;
+    };
     const clampMonth = (m) => Math.min(12, Math.max(1, Number(m) || 1));
 
     const SALARY_2026 = {
@@ -534,7 +540,7 @@
       workMonths: buildDefaultWorkMonths(DEFAULT_YEAR, {}),
       items: [
         { id: "sub-1", type: "구독", name: "NAI 구독료", amount: 34000, startDate: "2027-01-01", termMonths: 1, note: "1월 결제 후 해지" },
-        { id: "inst-1", type: "할부", name: "M60 (이월)", amount: 34000, startDate: "2027-01-01", termMonths: 2, earlyPayoff: { enabled: false, date: "2027-06-01", amount: 0 }, note: "2026.12 선납 제외" },
+        { id: "inst-1", type: "할부", name: "M60 (이월)", amount: 34000, startDate: "2027-01-01", termMonths: 2, earlyPayoff: { enabled: false, date: "2027-06-01", amount: 0 }, note: "2026.12.01 선납 제외" },
         { id: "inst-2", type: "할부", name: "FiiO R2R", amount: 47250, startDate: "2027-01-01", termMonths: 4, earlyPayoff: { enabled: false, date: "2027-06-01", amount: 0 }, note: "4개월 할부 완납" },
         { id: "inst-3", type: "할부", name: "organic", amount: 75667, startDate: "2027-01-01", termMonths: 5, earlyPayoff: { enabled: true, date: "2027-06-01", amount: 529665 }, note: "6월 조기상환" },
         { id: "one-1", type: "일시불 지출", name: "피규어", amount: 60000, date: "2027-01-01", note: "일시불 지출" },
@@ -734,7 +740,7 @@
       document.getElementById("appTitle").textContent = "cashflow";
       document.getElementById("modeSubtitle").textContent = state.useFormula
         ? `${state.year}년 자동 계산 · 2026년 봉급 기준`
-        : `${state.year}년 기준 · 캘린더 휴일 수신`;
+        : `${state.year}.01.01 기준 · 캘린더 휴일 수신`;
 
       const strip = document.getElementById("monthStrip");
       strip.innerHTML = "";
@@ -766,7 +772,7 @@
 
       const badgeClass = (t) => t === "구독" ? "b-sub" : t === "할부" ? "b-inst" : t === "수입" ? "b-inc" : "b-exp";
       document.getElementById("monthItemsList").innerHTML = cur.entries.length
-        ? cur.entries.map((e) => `<div class="row"><div><span class="badge ${badgeClass(e.type)}">${e.type}</span>${e.name}</div><strong style="color:${e.signed >= 0 ? "#047857" : "#be123c"}">${e.signed >= 0 ? "+" : "-"}${krw(Math.abs(e.signed))}</strong></div>`).join("")
+        ? cur.entries.map((e) => `<div class="row"><div style="min-width:0;"><span class="badge ${badgeClass(e.type)}">${e.type}</span>${e.name}</div><strong class="amt" style="color:${e.signed >= 0 ? "#047857" : "#be123c"}">${e.signed >= 0 ? "+" : "-"}${krw(Math.abs(e.signed))}</strong></div>`).join("")
         : `<div class="sub">선택월 변동 항목이 없습니다.</div>`;
 
       const matrix = document.getElementById("installmentMatrix");
@@ -777,9 +783,9 @@
 
       document.getElementById("allItemsList").innerHTML = state.items.map((it) => {
         const meta = (it.type === "수입" || it.type === "일시불 지출")
-          ? `${it.date}`
-          : `${it.startDate} · ${it.termMonths}개월${it.earlyPayoff?.enabled ? ` · 조기 ${it.earlyPayoff.date} ${krw(it.earlyPayoff.amount)}` : ""}`;
-        return `<div class="row" style="cursor:pointer;" onclick="openModal('${it.id}')"><div><span class="badge ${badgeClass(it.type)}">${it.type}</span><strong>${it.name}</strong><div class="sub">${meta}${it.note ? ` · ${it.note}` : ""}</div></div><strong>${krw(it.amount)}</strong></div>`;
+          ? `${fmtDotDate(it.date)}`
+          : `${fmtDotDate(it.startDate)} · ${it.termMonths}개월${it.earlyPayoff?.enabled ? ` · 조기 ${fmtDotDate(it.earlyPayoff.date)} ${krw(it.earlyPayoff.amount)}` : ""}`;
+        return `<div class="row" style="cursor:pointer;" onclick="openModal('${it.id}')"><div style="min-width:0;"><span class="badge ${badgeClass(it.type)}">${it.type}</span><strong>${it.name}</strong><div class="sub">${meta}${it.note ? ` · ${it.note}` : ""}</div></div><strong class="amt">${krw(it.amount)}</strong></div>`;
       }).join("");
 
       document.getElementById("useFormulaToggle").checked = !!state.useFormula;
