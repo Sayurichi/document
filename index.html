@@ -312,7 +312,7 @@
           <strong class="amt" id="rankInfo">-</strong>
         </div>
         <div class="row">
-          <span>봉급<span class="row-note">2026년 기준</span></span>
+          <span>봉급</span>
           <strong class="amt" id="salaryInfo">0원</strong>
         </div>
         <div class="row">
@@ -320,7 +320,7 @@
           <strong class="amt" id="mealSupportInfo">0원</strong>
         </div>
         <div class="row total-row">
-          <span>급여 합계<span class="row-note">봉급 + 근로지원금</span></span>
+          <span>급여 합계</span>
           <strong class="amt" id="payTotalInfo">0원</strong>
         </div>
         <div class="row">
@@ -351,10 +351,7 @@
           <span>수입 / 일시불 지출</span>
           <strong class="amt" id="flowInfo">0원</strong>
         </div>
-        <div class="row b-row">
-          <span>추가 가감액(B)</span>
-          <strong class="amt" id="bInfo">0원</strong>
-        </div>
+
       </div>
 
       <div class="card">
@@ -890,10 +887,6 @@
       flowEl.textContent = cur.flow === 0 ? "0원" : `${cur.flow > 0 ? "+" : "-"}${krw(Math.abs(cur.flow))}`;
       flowEl.className = `amt ${cur.flow > 0 ? "num-pos" : cur.flow < 0 ? "num-neg" : "num-muted"}`;
 
-      const bEl = document.getElementById("bInfo");
-      bEl.textContent = cur.b === 0 ? "0원" : `${cur.b > 0 ? "+" : "-"}${krw(Math.abs(cur.b))}`;
-      bEl.className = `amt ${cur.b > 0 ? "num-pos" : cur.b < 0 ? "num-neg" : "num-muted"}`;
-
       const badgeClass = (t) => t === "구독" ? "b-sub" : t === "할부" ? "b-inst" : t === "수입" ? "b-inc" : "b-exp";
       document.getElementById("monthItemsCount").textContent = `${cur.entries.length}건`;
       const monthItemsTotalEl = document.getElementById("monthItemsTotal");
@@ -1028,16 +1021,7 @@
       else state.items.push(payload);
       persist();
       document.getElementById("modalBackdrop").classList.remove("open");
-      const toggleMonthItemsBtn = document.getElementById("toggleMonthItemsBtn");
-    const monthItemsBody = document.getElementById("monthItemsBody");
-    toggleMonthItemsBtn.onclick = () => {
-      const expanded = toggleMonthItemsBtn.getAttribute("aria-expanded") === "true";
-      const next = !expanded;
-      toggleMonthItemsBtn.setAttribute("aria-expanded", String(next));
-      monthItemsBody.classList.toggle("collapsed", !next);
-    };
-
-    render();
+      render();
     };
 
     document.getElementById("deleteItemBtn").onclick = () => {
@@ -1144,7 +1128,17 @@
       btn.onclick = () => switchTab(btn.dataset.tab);
     });
 
+    const toggleMonthItemsBtn = document.getElementById("toggleMonthItemsBtn");
+    const monthItemsBody = document.getElementById("monthItemsBody");
+    toggleMonthItemsBtn.onclick = () => {
+      const expanded = toggleMonthItemsBtn.getAttribute("aria-expanded") === "true";
+      const next = !expanded;
+      toggleMonthItemsBtn.setAttribute("aria-expanded", String(next));
+      monthItemsBody.classList.toggle("collapsed", !next);
+    };
+
     render();
   </script>
 </body>
 </html>
+```[cite: 11]
