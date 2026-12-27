@@ -289,7 +289,7 @@
     <div class="topbar">
       <div>
         <h1 id="appTitle">cashflow</h1>
-        <div class="sub" id="modeSubtitle">2027년 기준 · 전월 급여 재원 · URL 해시 동기화</div>
+        <div class="sub" id="modeSubtitle">2027년 기준 · 전월 급여 재원 · 클라우드 동기화</div>
       </div>
       <button class="btn" id="openAddBtn">+ 추가</button>
     </div>
@@ -369,7 +369,23 @@
     <!-- TAB 4: 설정·백업 -->
     <section id="tab-settings" class="hidden">
       <div class="card">
-        <div style="font-weight:800;margin-bottom:8px;">URL 해시 공유 (PC·갤럭시·아이폰 동일 결과)</div>
+        <div style="font-weight:800;margin-bottom:8px;">클라우드 자동 동기화 (Apps Script)</div>
+        <div class="hint">
+          수정 시 자동 저장되고, 다른 기기에서 새로고침하면 최신 상태를 불러옵니다.
+        </div>
+        <div class="field" style="margin-top:10px;">
+          <label>웹 앱 URL (/exec)</label>
+          <input type="text" id="syncUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+        <div class="grid-2">
+          <button class="btn secondary" id="pullCloudBtn">지금 불러오기</button>
+          <button class="btn" id="pushCloudBtn">지금 저장하기</button>
+        </div>
+        <div class="status-msg" id="syncStatusMsg"></div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:800;margin-bottom:8px;">URL 해시 공유 (백업·임시 공유)</div>
         <div class="hint">GitHub Pages 주소 뒤에 <strong>#state=...</strong> 형태로 현재 상태를 담아 공유합니다.</div>
         <div class="field" style="margin-top:10px;"><label>공유 URL</label><input type="text" id="shareUrlInput" readonly /></div>
         <div class="grid-2">
@@ -496,7 +512,8 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "cashflow_app_v11_total_inst";
+    const STORAGE_KEY = "cashflow_app_v12_cloud_sync";
+    const SYNC_URL_KEY = "cashflow_apps_script_url_v1";
     const krw = (n) => `${Math.round(Number(n || 0)).toLocaleString("ko-KR")}원`;
     const fmtDotDate = (dateStr) => {
       const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ""));
@@ -531,6 +548,8 @@
     }
 
     const buildShareUrl = (st) => `${location.origin}${location.pathname}${location.search}${encodeStateToHash(st)}`;
+    const getSyncUrl = () => (localStorage.getItem(SYNC_URL_KEY) || "").trim();
+    const setSyncUrl = (url) => localStorage.setItem(SYNC_URL_KEY, String(url || "").trim());
 
     function parseYm(dateStr) {
       const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ""));
@@ -713,11 +732,61 @@
     let state = loadInitialState();
     let editingId = null;
 
-    function persist(syncHash = false) {
+    async function pullStateFromCloud(silent = false) {
+      const url = getSyncUrl();
+      if (!url) return false;
+      try {
+        const res = await fetch(url, { method: "GET", cache: "no-store" });
+        const data = await res.json();
+        if (data && data.ok && data.state) {
+          state = normalizeState(data.state);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          render();
+          if (!silent) {
+            document.getElementById("syncStatusMsg").textContent = `동기화 완료 (${data.updatedAt || "최신"})`;
+          }
+          return true;
+        }
+      } catch {
+        if (!silent) {
+          document.getElementById("syncStatusMsg").textContent = "불러오기 실패: URL/권한 확인";
+        }
+      }
+      return false;
+    }
+
+    async function pushStateToCloud(silent = false) {
+      const url = getSyncUrl();
+      if (!url) return false;
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ state })
+        });
+        const data = await res.json();
+        if (data && data.ok) {
+          if (!silent) {
+            document.getElementById("syncStatusMsg").textContent = `클라우드 저장 완료 (${data.updatedAt || "방금"})`;
+          }
+          return true;
+        }
+      } catch {
+        if (!silent) {
+          document.getElementById("syncStatusMsg").textContent = "저장 실패: URL/권한 확인";
+        }
+      }
+      return false;
+    }
+
+    function persist(syncHash = false, syncCloud = true) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       if (syncHash) {
         const nextHash = encodeStateToHash(state);
         if (location.hash !== nextHash) history.replaceState(null, "", nextHash);
+      }
+      if (syncCloud && getSyncUrl()) {
+        pushStateToCloud(true);
       }
     }
 
@@ -821,7 +890,7 @@
         const b = document.createElement("button");
         b.className = `m-chip ${m === state.selectedMonth ? "active" : ""}`;
         b.textContent = `${m}월`;
-        b.onclick = () => { state.selectedMonth = m; persist(false); render(); };
+        b.onclick = () => { state.selectedMonth = m; persist(false, false); render(); };
         strip.appendChild(b);
       }
 
@@ -879,6 +948,7 @@
         return `<div class="row" style="cursor:pointer;" onclick="openModal('${it.id}')"><div style="min-width:0;"><span class="badge ${badgeClass(it.type)}">${it.type}</span><strong>${it.name}</strong><div class="sub">${meta}${it.note ? ` · ${it.note}` : ""}</div></div><strong class="amt">${isInst ? `총 ${krw(it.amount)}` : krw(it.amount)}</strong></div>`;
       }).join("");
 
+      document.getElementById("syncUrlInput").value = getSyncUrl();
       document.getElementById("shareUrlInput").value = buildShareUrl(state);
       document.getElementById("useFormulaToggle").checked = !!state.useFormula;
       document.getElementById("cfgYear").value = state.year;
@@ -970,6 +1040,31 @@
       document.getElementById("modalBackdrop").classList.add("open");
     }
 
+    document.getElementById("syncUrlInput").onchange = (e) => {
+      setSyncUrl(e.target.value);
+      document.getElementById("syncStatusMsg").textContent = getSyncUrl() ? "웹 앱 URL이 저장되었습니다." : "웹 앱 URL이 비워졌습니다.";
+    };
+
+    document.getElementById("pullCloudBtn").onclick = async () => {
+      setSyncUrl(document.getElementById("syncUrlInput").value);
+      if (!getSyncUrl()) {
+        document.getElementById("syncStatusMsg").textContent = "먼저 웹 앱 URL을 입력하세요.";
+        return;
+      }
+      document.getElementById("syncStatusMsg").textContent = "불러오는 중...";
+      await pullStateFromCloud(false);
+    };
+
+    document.getElementById("pushCloudBtn").onclick = async () => {
+      setSyncUrl(document.getElementById("syncUrlInput").value);
+      if (!getSyncUrl()) {
+        document.getElementById("syncStatusMsg").textContent = "먼저 웹 앱 URL을 입력하세요.";
+        return;
+      }
+      document.getElementById("syncStatusMsg").textContent = "저장 중...";
+      await pushStateToCloud(false);
+    };
+
     document.getElementById("copyShareUrlBtn").onclick = async () => {
       const url = buildShareUrl(state);
       document.getElementById("shareUrlInput").value = url;
@@ -983,7 +1078,7 @@
         const parsed = decodeStateFromHash(location.hash);
         if (!parsed) { document.getElementById("shareStatusMsg").textContent = "URL 해시에 #state= 데이터가 없습니다."; return; }
         state = normalizeState(parsed);
-        persist(false);
+        persist(false, true);
         render();
         document.getElementById("shareStatusMsg").textContent = "URL 해시 상태를 불러와 반영했습니다.";
       } catch { document.getElementById("shareStatusMsg").textContent = "해시 데이터를 읽지 못했습니다."; }
@@ -994,7 +1089,7 @@
         const parsed = decodeStateFromHash(location.hash);
         if (!parsed) return;
         state = normalizeState(parsed);
-        persist(false);
+        persist(false, false);
         render();
       } catch {}
     });
@@ -1032,7 +1127,7 @@
 
       if (editingId) state.items = state.items.map((x) => (x.id === editingId ? { ...x, ...payload } : x));
       else state.items.push(payload);
-      persist(true);
+      persist(true, true);
       document.getElementById("modalBackdrop").classList.remove("open");
       render();
     };
@@ -1040,7 +1135,7 @@
     document.getElementById("deleteItemBtn").onclick = () => {
       if (!editingId) return;
       state.items = state.items.filter((x) => x.id !== editingId);
-      persist(true);
+      persist(true, true);
       document.getElementById("modalBackdrop").classList.remove("open");
       render();
     };
@@ -1055,7 +1150,7 @@
       state.config.leisure = Number(document.getElementById("cfgLeisure").value || 0);
       state.config.carryover = Number(document.getElementById("cfgCarryover").value || 0);
       applyYearCalendar(state, newYear);
-      persist(true);
+      persist(true, true);
       render();
     };
 
@@ -1074,7 +1169,7 @@
           state.importedHolidaysByYear[y] = Array.from(prev).sort();
         }
         applyYearCalendar(state, state.year);
-        persist(true);
+        persist(true, true);
         render();
         document.getElementById("calStatusMsg").textContent = `${parsed.count}건의 캘린더 휴일 항목을 반영했습니다.`;
       };
@@ -1090,7 +1185,7 @@
         state.importedHolidaysByYear[y] = Array.from(prev).sort();
       }
       applyYearCalendar(state, state.year);
-      persist(true);
+      persist(true, true);
       render();
       document.getElementById("calStatusMsg").textContent = parsed.count ? `${parsed.count}건의 캘린더 휴일 항목을 반영했습니다.` : "감지된 휴일 이벤트가 없어 기본 공휴일을 유지했습니다.";
     };
@@ -1099,7 +1194,7 @@
       delete state.importedHolidaysByYear[state.year];
       delete state.importedHolidaysByYear[state.year - 1];
       applyYearCalendar(state, state.year);
-      persist(true);
+      persist(true, true);
       render();
       document.getElementById("calStatusMsg").textContent = `${state.year}년 외부 캘린더 휴일을 초기화했습니다.`;
     };
@@ -1118,7 +1213,7 @@
         const annualLeaveDays = Math.max(0, Math.min(cal.weekdays, Number(document.getElementById("workAnnualLeave").value) || 0));
         state.workMonths[m - 1] = { month: m, rank, salary, holidayDays: cal.holidays, annualLeaveDays, workDays: Math.max(0, cal.weekdays - annualLeaveDays) };
       }
-      persist(true);
+      persist(true, true);
       render();
     };
 
@@ -1129,12 +1224,12 @@
     };
 
     document.getElementById("importJsonBtn").onclick = () => {
-      try { state = normalizeState(JSON.parse(document.getElementById("importJsonInput").value)); persist(true); render(); } catch {}
+      try { state = normalizeState(JSON.parse(document.getElementById("importJsonInput").value)); persist(true, true); render(); } catch {}
     };
 
     document.getElementById("resetSeedBtn").onclick = () => {
       state = structuredClone(SEED);
-      persist(true);
+      persist(true, true);
       render();
     };
 
@@ -1150,6 +1245,7 @@
     };
 
     render();
+    pullStateFromCloud(true);
   </script>
 </body>
 </html>
