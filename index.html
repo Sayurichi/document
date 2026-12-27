@@ -109,6 +109,41 @@
       min-width: 0;
     }
     .row:last-child { border-bottom: 0; }
+    .section-divider {
+      margin: 12px 0 4px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .row.total-row {
+      background: var(--surface-soft);
+      border: 1px solid #dbe7ff;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin: 6px 0;
+      border-bottom: 1px solid #dbe7ff;
+    }
+    .row.b-row {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-top: 6px;
+      border-bottom: 1px solid var(--line);
+    }
+    .row-note {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+      margin-top: 1px;
+    }
+    .num-pos { color: #047857; }
+    .num-neg { color: #be123c; }
+    .num-muted { color: var(--muted); }
 
     .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; margin-right: 6px; }
     .b-sub { background: var(--accent-soft); color: var(--accent); }
@@ -271,17 +306,55 @@
       </div>
 
       <div class="card">
-        <div class="row"><span>계급</span><strong id="rankInfo">-</strong></div>
-        <div class="row"><span>봉급 (2026년 기준)</span><strong id="salaryInfo">0원</strong></div>
-        <div class="row"><span>근로지원금 (식대 교통 지원금)</span><strong id="mealSupportInfo">0원</strong></div>
-        <div class="row"><span>봉급 + 근로지원금 합계</span><strong id="payTotalInfo">0원</strong></div>
-        <div class="row"><span>전월 잔고 (1월은 전년도 이월금)</span><strong id="prevInfo">0원</strong></div>
-        <div class="row"><span>출근 / 휴일·공휴일 / 연가</span><strong id="daysInfo">-</strong></div>
-        <div class="row"><span>당월 공제액</span><strong id="deductionInfo">0원</strong></div>
-        <div class="row"><span>구독</span><strong id="subInfo">0원</strong></div>
-        <div class="row"><span>할부</span><strong id="instInfo">0원</strong></div>
-        <div class="row"><span>수입 / 일시불 지출</span><strong id="flowInfo">0원</strong></div>
-        <div class="row"><span>추가 가감액(B)</span><strong id="bInfo">0원</strong></div>
+        <div class="section-divider" style="margin-top:0;padding-top:0;border-top:0;">급여 및 이월</div>
+        <div class="row">
+          <span>계급</span>
+          <strong class="amt" id="rankInfo">-</strong>
+        </div>
+        <div class="row">
+          <span>봉급<span class="row-note">2026년 기준</span></span>
+          <strong class="amt" id="salaryInfo">0원</strong>
+        </div>
+        <div class="row">
+          <span>근로지원금<span class="row-note">식대·교통 지원금</span></span>
+          <strong class="amt" id="mealSupportInfo">0원</strong>
+        </div>
+        <div class="row total-row">
+          <span>급여 합계<span class="row-note">봉급 + 근로지원금</span></span>
+          <strong class="amt" id="payTotalInfo">0원</strong>
+        </div>
+        <div class="row">
+          <span>전월 잔고<span class="row-note" id="prevNote">전월 기말 잔고</span></span>
+          <strong class="amt" id="prevInfo">0원</strong>
+        </div>
+
+        <div class="section-divider">근태 및 공제</div>
+        <div class="row">
+          <span>출근 / 휴일·공휴일 / 연가</span>
+          <strong class="amt" id="daysInfo">-</strong>
+        </div>
+        <div class="row">
+          <span>당월 공제액</span>
+          <strong class="amt num-neg" id="deductionInfo">0원</strong>
+        </div>
+
+        <div class="section-divider">월간 변동</div>
+        <div class="row">
+          <span>구독</span>
+          <strong class="amt num-muted" id="subInfo">0원</strong>
+        </div>
+        <div class="row">
+          <span>할부</span>
+          <strong class="amt num-muted" id="instInfo">0원</strong>
+        </div>
+        <div class="row">
+          <span>수입 / 일시불 지출</span>
+          <strong class="amt" id="flowInfo">0원</strong>
+        </div>
+        <div class="row b-row">
+          <span>추가 가감액(B)</span>
+          <strong class="amt" id="bInfo">0원</strong>
+        </div>
       </div>
 
       <div class="card">
@@ -800,13 +873,26 @@
       document.getElementById("salaryInfo").textContent = krw(cur.salary);
       document.getElementById("mealSupportInfo").textContent = krw(cur.mealSupport);
       document.getElementById("payTotalInfo").textContent = krw(cur.payTotal);
+      document.getElementById("prevNote").textContent = cur.m === 1 ? "전년도 이월금" : `${cur.m - 1}월 기말 잔고`;
       document.getElementById("prevInfo").textContent = krw(cur.prevEnd);
       document.getElementById("daysInfo").textContent = `${cur.workDays}일 / ${cur.holidayDays}일 / ${cur.annualLeaveDays}일`;
       document.getElementById("deductionInfo").textContent = `-${krw(cur.deduction)}`;
-      document.getElementById("subInfo").textContent = `-${krw(cur.sub)}`;
-      document.getElementById("instInfo").textContent = `-${krw(cur.inst)}`;
-      document.getElementById("flowInfo").textContent = `${cur.flow >= 0 ? "+" : "-"}${krw(Math.abs(cur.flow))}`;
-      document.getElementById("bInfo").textContent = `${cur.b >= 0 ? "+" : "-"}${krw(Math.abs(cur.b))}`;
+
+      const subEl = document.getElementById("subInfo");
+      subEl.textContent = cur.sub > 0 ? `-${krw(cur.sub)}` : "0원";
+      subEl.className = `amt ${cur.sub > 0 ? "num-neg" : "num-muted"}`;
+
+      const instEl = document.getElementById("instInfo");
+      instEl.textContent = cur.inst > 0 ? `-${krw(cur.inst)}` : "0원";
+      instEl.className = `amt ${cur.inst > 0 ? "num-neg" : "num-muted"}`;
+
+      const flowEl = document.getElementById("flowInfo");
+      flowEl.textContent = cur.flow === 0 ? "0원" : `${cur.flow > 0 ? "+" : "-"}${krw(Math.abs(cur.flow))}`;
+      flowEl.className = `amt ${cur.flow > 0 ? "num-pos" : cur.flow < 0 ? "num-neg" : "num-muted"}`;
+
+      const bEl = document.getElementById("bInfo");
+      bEl.textContent = cur.b === 0 ? "0원" : `${cur.b > 0 ? "+" : "-"}${krw(Math.abs(cur.b))}`;
+      bEl.className = `amt ${cur.b > 0 ? "num-pos" : cur.b < 0 ? "num-neg" : "num-muted"}`;
 
       const badgeClass = (t) => t === "구독" ? "b-sub" : t === "할부" ? "b-inst" : t === "수입" ? "b-inc" : "b-exp";
       document.getElementById("monthItemsCount").textContent = `${cur.entries.length}건`;
