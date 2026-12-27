@@ -5,6 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>cashflow</title>
   <style>
+    .grid-2 > .field {
+      min-width: 0;
+    }
+
+    .field input[type="date"] {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      min-height: 42px;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    @media (max-width: 420px) {
+      #modalBackdrop .grid-2 {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
     :root {
       --bg: #f6f9ff;
       --surface: #ffffff;
