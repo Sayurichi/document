@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>2027 자금 운용 앱</title>
+  <title>cashflow</title>
   <style>
     :root {
       --bg: #f6f9ff;
@@ -147,7 +147,7 @@
 
     .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; min-width: 0; max-width: 100%; }
     .field label { font-size: 12px; color: var(--muted); font-weight: 700; }
-    .field input, .field select {
+    .field input, .field select, .field textarea {
       width: 100%;
       min-width: 0;
       max-width: 100%;
@@ -157,6 +157,7 @@
       font-size: 14px;
       background: #fff;
       color: var(--ink);
+      font-family: inherit;
     }
     .field input[readonly] {
       background: var(--surface-soft);
@@ -215,6 +216,8 @@
       min-width: 0;
     }
 
+    .hint { font-size: 12px; color: var(--muted); line-height: 1.5; margin-top: 4px; }
+    .status-msg { font-size: 12px; color: var(--accent); font-weight: 700; margin-top: 8px; min-height: 16px; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -222,8 +225,8 @@
   <div class="app">
     <div class="topbar">
       <div>
-        <h1 id="appTitle">2027 자금 운용</h1>
-        <div class="sub" id="modeSubtitle">당월공제 산식 · 2026년 봉급 기준 · 원 단위</div>
+        <h1 id="appTitle">cashflow</h1>
+        <div class="sub" id="modeSubtitle">2027년 기준 · 2026년 봉급 · 캘린더 휴일 수신</div>
       </div>
       <button class="btn" id="openAddBtn">+ 추가</button>
     </div>
@@ -294,7 +297,7 @@
         </div>
         <div class="field">
           <label>기준 연도 (변경 시 휴일·공휴일/출근일수·장기 할부 자동 연동)</label>
-          <input type="number" id="cfgYear" min="2025" max="2035" />
+          <input type="number" id="cfgYear" min="2000" max="2099" />
         </div>
         <div class="grid-2">
           <div class="field"><label>식대 교통 지원금 (원/일)</label><input type="number" id="cfgMealRate" /></div>
@@ -305,6 +308,24 @@
           <div class="field"><label>전년도 이월금 (원)</label><input type="number" id="cfgCarryover" /></div>
         </div>
         <button class="btn" id="saveCfgBtn" style="width:100%;">상수·연도 저장 및 재계산</button>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:800;margin-bottom:10px;">캘린더 휴일·공휴일 가져오기 (단방향 수신)</div>
+        <div class="hint">
+          구글/애플 캘린더에서 내보낸 <strong>.ics 파일</strong>을 선택하거나 내용을 붙여넣으면, 주말 외에 캘린더에 등록된 휴일·공휴일 날짜를 자동으로 읽어와 <strong>휴일·공휴일 (자동)</strong>과 <strong>출근일수</strong>에 반영합니다.
+        </div>
+        <div class="grid-2" style="margin-top:10px;">
+          <button class="btn secondary" id="pickIcsBtn">.ics 파일 선택</button>
+          <button class="btn secondary" id="clearCalBtn">외부 휴일 초기화</button>
+        </div>
+        <input type="file" id="icsFileInput" accept=".ics,text/calendar" class="hidden" />
+        <div class="field" style="margin-top:10px;">
+          <label>또는 .ics 텍스트 붙여넣기</label>
+          <textarea id="icsTextInput" rows="3" placeholder="BEGIN:VCALENDAR..."></textarea>
+        </div>
+        <button class="btn" id="applyIcsBtn" style="width:100%;">캘린더 휴일 적용</button>
+        <div class="status-msg" id="calStatusMsg"></div>
       </div>
 
       <div class="card">
@@ -326,12 +347,8 @@
       </div>
 
       <div class="card">
-        <div style="font-weight:800;margin-bottom:10px;">캘린더(단방향) · 백업 및 초기화</div>
+        <div style="font-weight:800;margin-bottom:10px;">백업 및 초기화</div>
         <div class="grid-2">
-          <button class="btn" id="exportIcsYearBtn">올해 일정 .ics</button>
-          <button class="btn secondary" id="exportIcsAllBtn">전체 일정 .ics</button>
-        </div>
-        <div class="grid-2" style="margin-top:8px;">
           <button class="btn secondary" id="exportJsonBtn">JSON 내보내기</button>
           <button class="btn secondary" id="resetSeedBtn">시트 기본값 복원</button>
         </div>
@@ -382,7 +399,7 @@
         </div>
       </div>
       <div class="field" id="termField">
-        <label>기간 (개월 수, 2028년 이후 자동 연장)</label>
+        <label>기간 (개월 수, 다음 연도 자동 연장)</label>
         <input type="number" id="itemTermMonths" min="1" max="120" value="1" />
       </div>
 
@@ -415,7 +432,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "cashflow_2027_app_v6";
+    const STORAGE_KEY = "cashflow_app_v7";
     const krw = (n) => `${Math.round(Number(n || 0)).toLocaleString("ko-KR")}원`;
     const clampMonth = (m) => Math.min(12, Math.max(1, Number(m) || 1));
 
@@ -451,12 +468,43 @@
       return `${ny}-${String(nm).padStart(2, "0")}-${String(Math.min(d, maxD)).padStart(2, "0")}`;
     }
 
-    function getMonthCalendarStats(year, month) {
+    // Gregorian Easter (Anonymous algorithm) for movable holidays when needed
+    function getEasterDate(year) {
+      const a = year % 19;
+      const b = Math.floor(year / 100);
+      const c = year % 100;
+      const d = Math.floor(b / 4);
+      const e = b % 4;
+      const f = Math.floor((b + 8) / 25);
+      const g = Math.floor((b - f + 1) / 3);
+      const h = (19 * a + b - d - g + 15) % 30;
+      const i = Math.floor(c / 4);
+      const k = c % 4;
+      const l = (32 + 2 * e + 2 * i - h - k) % 7;
+      const m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const month = Math.floor((h + l - 7 * m + 114) / 31);
+      const day = ((h + l - 7 * m + 114) % 31) + 1;
+      return new Date(year, month - 1, day);
+    }
+
+    function getHolidaySetForYear(year, importedHolidaysByYear = {}) {
+      const set = new Set(KR_HOLIDAYS[year] || FIXED_HOLIDAYS);
+      if (year >= 2025) {
+        const buddha = new Date(getEasterDate(year).getTime() + 42 * 86400000);
+        set.add(`${String(buddha.getMonth() + 1).padStart(2, "0")}-${String(buddha.getDate()).padStart(2, "0")}`);
+      }
+      const imported = importedHolidaysByYear[year] || [];
+      for (const md of imported) set.add(md);
+      return set;
+    }
+
+    function getMonthCalendarStats(year, month, importedHolidaysByYear = {}) {
       const daysInMonth = new Date(year, month, 0).getDate();
-      const holidaySet = new Set(KR_HOLIDAYS[year] || FIXED_HOLIDAYS);
+      const holidaySet = getHolidaySetForYear(year, importedHolidaysByYear);
       let weekdays = 0, holidays = 0;
       for (let d = 1; d <= daysInMonth; d++) {
-        const dow = new Date(year, month - 1, d).getDay();
+        const dt = new Date(year, month - 1, d);
+        const dow = dt.getDay();
         const key = `${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
         if (dow === 0 || dow === 6 || holidaySet.has(key)) holidays++;
         else weekdays++;
@@ -464,11 +512,11 @@
       return { daysInMonth, weekdays, holidays };
     }
 
-    function buildDefaultWorkMonths(year) {
+    function buildDefaultWorkMonths(year, importedHolidaysByYear = {}) {
       return Array.from({ length: 12 }, (_, i) => {
         const month = i + 1;
         const rank = i < 3 ? "일병" : i < 9 ? "상병" : "병장";
-        const cal = getMonthCalendarStats(year, month);
+        const cal = getMonthCalendarStats(year, month, importedHolidaysByYear);
         const annualLeaveDays = 1;
         return { month, rank, salary: SALARY_2026[rank], holidayDays: cal.holidays, annualLeaveDays, workDays: Math.max(0, cal.weekdays - annualLeaveDays) };
       });
@@ -480,9 +528,10 @@
       selectedMonth: 1,
       useFormula: false,
       salaryYearStandard: 2026,
+      importedHolidaysByYear: {},
       config: { mealRate: 12200, deductRate: 11000, leaveRate: 5000, savings: 550000, leisure: 20000, carryover: 23432 },
       seedA: [355118, 586001, 686084, 838367, 1344650, 1486383, 1555718, 2154718, 2770718, 3357318, 4230918, 5142118],
-      workMonths: buildDefaultWorkMonths(DEFAULT_YEAR),
+      workMonths: buildDefaultWorkMonths(DEFAULT_YEAR, {}),
       items: [
         { id: "sub-1", type: "구독", name: "NAI 구독료", amount: 34000, startDate: "2027-01-01", termMonths: 1, note: "1월 결제 후 해지" },
         { id: "inst-1", type: "할부", name: "M60 (이월)", amount: 34000, startDate: "2027-01-01", termMonths: 2, earlyPayoff: { enabled: false, date: "2027-06-01", amount: 0 }, note: "2026.12 선납 제외" },
@@ -500,12 +549,41 @@
 
     function applyYearCalendar(st, year) {
       st.year = Number(year) || DEFAULT_YEAR;
+      const imported = st.importedHolidaysByYear || {};
       st.workMonths = st.workMonths.map((w, idx) => {
         const month = idx + 1;
-        const cal = getMonthCalendarStats(st.year, month);
+        const cal = getMonthCalendarStats(st.year, month, imported);
         const annualLeaveDays = Number(w.annualLeaveDays ?? 1);
         return { ...w, month, holidayDays: cal.holidays, annualLeaveDays, workDays: Math.max(0, cal.weekdays - annualLeaveDays) };
       });
+    }
+
+    function parseIcsHolidays(icsText) {
+      const unfolded = String(icsText || "").replace(/\r?\n[ \t]/g, "");
+      const events = unfolded.split(/BEGIN:VEVENT/i).slice(1);
+      const byYear = {};
+      let count = 0;
+
+      for (const rawEv of events) {
+        const ev = rawEv.split(/END:VEVENT/i)[0] || "";
+        const dtMatch = /DTSTART[^:]*:(\d{4})(\d{2})(\d{2})/i.exec(ev);
+        if (!dtMatch) continue;
+        const y = Number(dtMatch[1]);
+        const md = `${dtMatch[2]}-${dtMatch[3]}`;
+        const summary = (/SUMMARY[^:]*:([^\r\n]+)/i.exec(ev)?.[1] || "").toLowerCase();
+        const transp = (/TRANSP[^:]*:([^\r\n]+)/i.exec(ev)?.[1] || "").toUpperCase();
+        const isHolidayLike = transp === "TRANSPARENT" || /공휴|휴일|holiday|대체|석가|부처|광복|현충|개천|한글|성탄|크리스마스|설날|추석/.test(summary);
+        if (!isHolidayLike) continue;
+        if (!byYear[y]) byYear[y] = new Set();
+        byYear[y].add(md);
+        count++;
+      }
+
+      const result = {};
+      for (const [y, set] of Object.entries(byYear)) {
+        result[Number(y)] = Array.from(set).sort();
+      }
+      return { result, count };
     }
 
     function normalizeState(raw) {
@@ -513,19 +591,23 @@
       if (!raw || typeof raw !== "object") return base;
       const year = Number(raw.year) || DEFAULT_YEAR;
       const cfgRaw = raw.config || {};
+      const imported = (raw.importedHolidaysByYear && typeof raw.importedHolidaysByYear === "object")
+        ? raw.importedHolidaysByYear
+        : {};
       const merged = {
         ...base,
         ...raw,
         year,
+        importedHolidaysByYear: imported,
         config: { ...base.config, ...cfgRaw, carryover: Number(cfgRaw.carryover ?? cfgRaw.initPrevBalance ?? base.config.carryover) },
         workMonths: Array.isArray(raw.workMonths) && raw.workMonths.length === 12
           ? raw.workMonths.map((w, idx) => {
               const rank = w.rank || base.workMonths[idx].rank;
               const annualLeaveDays = Number(w.annualLeaveDays ?? 1);
-              const cal = getMonthCalendarStats(year, idx + 1);
+              const cal = getMonthCalendarStats(year, idx + 1, imported);
               return { month: idx + 1, rank, salary: Number(w.salary) > 0 ? Number(w.salary) : (SALARY_2026[rank] ?? base.workMonths[idx].salary), holidayDays: cal.holidays, annualLeaveDays, workDays: Math.max(0, cal.weekdays - annualLeaveDays) };
             })
-          : buildDefaultWorkMonths(year)
+          : buildDefaultWorkMonths(year, imported)
       };
 
       merged.items = (Array.isArray(raw.items) ? raw.items : base.items).map((it) => {
@@ -637,52 +719,6 @@
       return months;
     }
 
-    function buildIcs(includeAllYears) {
-      const lines = [
-        "BEGIN:VCALENDAR",
-        "VERSION:2.0",
-        "PRODID:-//Sayurichi//CashflowApp//KO",
-        "CALSCALE:GREGORIAN"
-      ];
-      const stamp = new Date().toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
-
-      for (const it of state.items) {
-        if (it.type === "수입" || it.type === "일시불 지출") {
-          const d = parseYm(it.date);
-          if (!includeAllYears && d.y !== state.year) continue;
-          const dt = it.date.replace(/-/g, "");
-          lines.push("BEGIN:VEVENT", `UID:${it.id}-${dt}@cashflow`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${dt}`, `SUMMARY:[${it.type}] ${it.name} (${krw(it.amount)})`, "END:VEVENT");
-        } else {
-          const term = Math.max(1, Number(it.termMonths || 1));
-          for (let k = 0; k < term; k++) {
-            const dtStr = addMonthsDate(it.startDate, k);
-            const d = parseYm(dtStr);
-            if (!includeAllYears && d.y !== state.year) continue;
-            const ep = it.earlyPayoff?.enabled ? parseYm(it.earlyPayoff.date) : null;
-            if (ep && ymToIndex(d.y, d.m) >= ymToIndex(ep.y, ep.m)) break;
-            const dt = dtStr.replace(/-/g, "");
-            lines.push("BEGIN:VEVENT", `UID:${it.id}-${k}-${dt}@cashflow`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${dt}`, `SUMMARY:[${it.type}] ${it.name} ${k + 1}/${term}회차 (${krw(it.amount)})`, "END:VEVENT");
-          }
-          if (it.earlyPayoff?.enabled && Number(it.earlyPayoff.amount) > 0) {
-            const ep = parseYm(it.earlyPayoff.date);
-            if (includeAllYears || ep.y === state.year) {
-              const dt = it.earlyPayoff.date.replace(/-/g, "");
-              lines.push("BEGIN:VEVENT", `UID:${it.id}-early-${dt}@cashflow`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${dt}`, `SUMMARY:[조기상환] ${it.name} (${krw(it.earlyPayoff.amount)})`, "END:VEVENT");
-            }
-          }
-        }
-      }
-      lines.push("END:VCALENDAR");
-
-      const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = includeAllYears ? "cashflow-all-years.ics" : `cashflow-${state.year}.ics`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
-
     function switchTab(tab) {
       document.querySelectorAll(".nav button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
       ["overview", "installments", "items", "settings"].forEach((t) => document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab));
@@ -694,8 +730,11 @@
       const dec = plan[11];
       const totalExp = plan.reduce((acc, x) => acc + x.sub + x.inst + Math.max(0, -x.flow), 0);
 
-      document.getElementById("appTitle").textContent = `${state.year} 자금 운용`;
-      document.getElementById("modeSubtitle").textContent = state.useFormula ? `${state.year}년 자동 계산 · 2026년 봉급 기준` : `시트 기준값 모드 · ${state.year}년 달력 연동`;
+      document.title = "cashflow";
+      document.getElementById("appTitle").textContent = "cashflow";
+      document.getElementById("modeSubtitle").textContent = state.useFormula
+        ? `${state.year}년 자동 계산 · 2026년 봉급 기준`
+        : `${state.year}년 기준 · 캘린더 휴일 수신`;
 
       const strip = document.getElementById("monthStrip");
       strip.innerHTML = "";
@@ -751,6 +790,11 @@
       document.getElementById("cfgSavings").value = state.config.savings;
       document.getElementById("cfgLeisure").value = state.config.leisure;
       document.getElementById("cfgCarryover").value = state.config.carryover;
+
+      const impCount = (state.importedHolidaysByYear?.[state.year] || []).length;
+      document.getElementById("calStatusMsg").textContent = impCount
+        ? `${state.year}년 외부 캘린더 휴일 ${impCount}일 반영됨`
+        : `${state.year}년 기본 공휴일·주말 적용 중`;
 
       const wmSel = document.getElementById("workMonthSelect");
       if (!wmSel.options.length) {
@@ -864,20 +908,66 @@
     document.getElementById("saveCfgBtn").onclick = () => {
       state.useFormula = document.getElementById("useFormulaToggle").checked;
       const newYear = Number(document.getElementById("cfgYear").value) || DEFAULT_YEAR;
-      if (newYear !== state.year) applyYearCalendar(state, newYear);
       state.config.mealRate = Number(document.getElementById("cfgMealRate").value || 0);
       state.config.deductRate = Number(document.getElementById("cfgDeductRate").value || 0);
       state.config.leaveRate = Number(document.getElementById("cfgLeaveRate").value || 0);
       state.config.savings = Number(document.getElementById("cfgSavings").value || 0);
       state.config.leisure = Number(document.getElementById("cfgLeisure").value || 0);
       state.config.carryover = Number(document.getElementById("cfgCarryover").value || 0);
+      applyYearCalendar(state, newYear);
       persist();
       render();
     };
 
+    document.getElementById("pickIcsBtn").onclick = () => document.getElementById("icsFileInput").click();
+    document.getElementById("icsFileInput").onchange = (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result || "");
+        document.getElementById("icsTextInput").value = text;
+        const parsed = parseIcsHolidays(text);
+        for (const [y, list] of Object.entries(parsed.result)) {
+          const prev = new Set(state.importedHolidaysByYear[y] || []);
+          list.forEach((d) => prev.add(d));
+          state.importedHolidaysByYear[y] = Array.from(prev).sort();
+        }
+        applyYearCalendar(state, state.year);
+        persist();
+        render();
+        document.getElementById("calStatusMsg").textContent = `${parsed.count}건의 캘린더 휴일 항목을 반영했습니다.`;
+      };
+      reader.readAsText(f);
+    };
+
+    document.getElementById("applyIcsBtn").onclick = () => {
+      const text = document.getElementById("icsTextInput").value;
+      const parsed = parseIcsHolidays(text);
+      for (const [y, list] of Object.entries(parsed.result)) {
+        const prev = new Set(state.importedHolidaysByYear[y] || []);
+        list.forEach((d) => prev.add(d));
+        state.importedHolidaysByYear[y] = Array.from(prev).sort();
+      }
+      applyYearCalendar(state, state.year);
+      persist();
+      render();
+      document.getElementById("calStatusMsg").textContent = parsed.count
+        ? `${parsed.count}건의 캘린더 휴일 항목을 반영했습니다.`
+        : "감지된 휴일 이벤트가 없어 기본 공휴일을 유지했습니다.";
+    };
+
+    document.getElementById("clearCalBtn").onclick = () => {
+      delete state.importedHolidaysByYear[state.year];
+      applyYearCalendar(state, state.year);
+      persist();
+      render();
+      document.getElementById("calStatusMsg").textContent = `${state.year}년 외부 캘린더 휴일을 초기화했습니다.`;
+    };
+
     document.getElementById("saveWorkBtn").onclick = () => {
       const m = clampMonth(document.getElementById("workMonthSelect").value);
-      const cal = getMonthCalendarStats(state.year, m);
+      const cal = getMonthCalendarStats(state.year, m, state.importedHolidaysByYear);
       const annualLeaveDays = Math.max(0, Math.min(cal.weekdays, Number(document.getElementById("workAnnualLeave").value) || 0));
       state.workMonths[m - 1] = {
         month: m,
@@ -890,9 +980,6 @@
       persist();
       render();
     };
-
-    document.getElementById("exportIcsYearBtn").onclick = () => buildIcs(false);
-    document.getElementById("exportIcsAllBtn").onclick = () => buildIcs(true);
 
     document.getElementById("exportJsonBtn").onclick = async () => {
       const txt = JSON.stringify(state);
