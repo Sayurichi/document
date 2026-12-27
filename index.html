@@ -276,7 +276,7 @@
     <div class="topbar">
       <div>
         <h1 id="appTitle">cashflow</h1>
-        <div class="sub" id="modeSubtitle">2027년 기준 · 전월 급여 재원 · 캘린더 휴일 수신</div>
+        <div class="sub" id="modeSubtitle">2027년 기준 · 전월 급여 재원 · URL 해시 동기화</div>
       </div>
       <button class="btn" id="openAddBtn">+ 추가</button>
     </div>
@@ -388,6 +388,22 @@
 
     <!-- TAB 4: 설정·백업 -->
     <section id="tab-settings" class="hidden">
+      <div class="card">
+        <div style="font-weight:800;margin-bottom:8px;">URL 해시 공유 (PC·갤럭시·아이폰 동일 결과)</div>
+        <div class="hint">
+          GitHub Pages 주소 뒤에 <strong>#state=...</strong> 형태로 현재 상태를 담아 공유합니다. 다른 기기에서 같은 링크를 열면 동일한 계산 엔진과 결과값이 표시됩니다.
+        </div>
+        <div class="field" style="margin-top:10px;">
+          <label>공유 URL</label>
+          <input type="text" id="shareUrlInput" readonly />
+        </div>
+        <div class="grid-2">
+          <button class="btn" id="copyShareUrlBtn">공유 링크 복사</button>
+          <button class="btn secondary" id="loadHashBtn">해시에서 불러오기</button>
+        </div>
+        <div class="status-msg" id="shareStatusMsg"></div>
+      </div>
+
       <div class="card">
         <div style="font-weight:800;margin-bottom:10px;">당월공제 상수 및 기준 연도</div>
         <div class="toggle-line">
@@ -531,7 +547,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "cashflow_app_v9_prev_dec";
+    const STORAGE_KEY = "cashflow_app_v10_url_hash";
     const krw = (n) => `${Math.round(Number(n || 0)).toLocaleString("ko-KR")}원`;
     const fmtDotDate = (dateStr) => {
       const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ""));
@@ -554,6 +570,31 @@
       2029: ["01-01","02-12","02-13","02-14","03-01","05-05","05-07","05-20","05-21","06-06","08-15","09-21","09-22","09-23","09-24","10-03","10-09","12-25"]
     };
     const FIXED_HOLIDAYS = ["01-01","03-01","05-05","06-06","08-15","10-03","10-09","12-25"];
+
+    function encodeStateToHash(st) {
+      const json = JSON.stringify(st);
+      const bytes = new TextEncoder().encode(json);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      const b64 = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      return `#state=${b64}`;
+    }
+
+    function decodeStateFromHash(hashStr) {
+      const m = /state=([A-Za-z0-9\-_]+)/.exec(String(hashStr || ""));
+      if (!m) return null;
+      const b64 = m[1].replace(/-/g, "+").replace(/_/g, "/") + "===".slice((m[1].length + 3) % 4);
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const json = new TextDecoder().decode(bytes);
+      return JSON.parse(json);
+    }
+
+    function buildShareUrl(st) {
+      const base = `${location.origin}${location.pathname}${location.search}`;
+      return `${base}${encodeStateToHash(st)}`;
+    }
 
     function parseYm(dateStr) {
       const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ""));
@@ -740,13 +781,28 @@
       return merged;
     }
 
-    let state = (() => {
-      try { return normalizeState(JSON.parse(localStorage.getItem(STORAGE_KEY) || "null")); }
-      catch { return structuredClone(SEED); }
-    })();
+    function loadInitialState() {
+      try {
+        const fromHash = decodeStateFromHash(location.hash);
+        if (fromHash) return normalizeState(fromHash);
+      } catch {}
+      try {
+        return normalizeState(JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"));
+      } catch {
+        return structuredClone(SEED);
+      }
+    }
 
+    let state = loadInitialState();
     let editingId = null;
-    function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+    function persist(syncHash = false) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (syncHash) {
+        const nextHash = encodeStateToHash(state);
+        if (location.hash !== nextHash) history.replaceState(null, "", nextHash);
+      }
+    }
 
     function getRecurringMonthAmount(it, year, month) {
       const targetIdx = ymToIndex(year, month);
@@ -862,7 +918,7 @@
         const b = document.createElement("button");
         b.className = `m-chip ${m === state.selectedMonth ? "active" : ""}`;
         b.textContent = `${m}월`;
-        b.onclick = () => { state.selectedMonth = m; persist(); render(); };
+        b.onclick = () => { state.selectedMonth = m; persist(false); render(); };
         strip.appendChild(b);
       }
 
@@ -922,6 +978,7 @@
         return `<div class="row" style="cursor:pointer;" onclick="openModal('${it.id}')"><div style="min-width:0;"><span class="badge ${badgeClass(it.type)}">${it.type}</span><strong>${it.name}</strong><div class="sub">${meta}${it.note ? ` · ${it.note}` : ""}</div></div><strong class="amt">${krw(it.amount)}</strong></div>`;
       }).join("");
 
+      document.getElementById("shareUrlInput").value = buildShareUrl(state);
       document.getElementById("useFormulaToggle").checked = !!state.useFormula;
       document.getElementById("cfgYear").value = state.year;
       document.getElementById("cfgMealRate").value = state.config.mealRate;
@@ -1004,6 +1061,45 @@
       document.getElementById("modalBackdrop").classList.add("open");
     }
 
+    document.getElementById("copyShareUrlBtn").onclick = async () => {
+      const url = buildShareUrl(state);
+      document.getElementById("shareUrlInput").value = url;
+      history.replaceState(null, "", encodeStateToHash(state));
+      try {
+        await navigator.clipboard.writeText(url);
+        document.getElementById("shareStatusMsg").textContent = "공유 링크를 클립보드에 복사했습니다.";
+      } catch {
+        document.getElementById("shareStatusMsg").textContent = "공유 링크를 갱신했습니다. 입력창에서 직접 복사하세요.";
+      }
+    };
+
+    document.getElementById("loadHashBtn").onclick = () => {
+      try {
+        const parsed = decodeStateFromHash(location.hash);
+        if (!parsed) {
+          document.getElementById("shareStatusMsg").textContent = "URL 해시에 #state= 데이터가 없습니다.";
+          return;
+        }
+        state = normalizeState(parsed);
+        persist(false);
+        render();
+        document.getElementById("shareStatusMsg").textContent = "URL 해시 상태를 불러와 반영했습니다.";
+      } catch {
+        document.getElementById("shareStatusMsg").textContent = "해시 데이터를 읽지 못했습니다.";
+      }
+    };
+
+    window.addEventListener("hashchange", () => {
+      try {
+        const parsed = decodeStateFromHash(location.hash);
+        if (!parsed) return;
+        state = normalizeState(parsed);
+        persist(false);
+        render();
+        document.getElementById("shareStatusMsg").textContent = "변경된 URL 해시를 반영했습니다.";
+      } catch {}
+    });
+
     document.getElementById("earlyPayoffSummary").onclick = () => switchTab("items");
     document.getElementById("openAddBtn").onclick = () => openModal(null);
     document.getElementById("closeModalBtn").onclick = () => document.getElementById("modalBackdrop").classList.remove("open");
@@ -1034,7 +1130,7 @@
 
       if (editingId) state.items = state.items.map((x) => (x.id === editingId ? { ...x, ...payload } : x));
       else state.items.push(payload);
-      persist();
+      persist(true);
       document.getElementById("modalBackdrop").classList.remove("open");
       render();
     };
@@ -1042,7 +1138,7 @@
     document.getElementById("deleteItemBtn").onclick = () => {
       if (!editingId) return;
       state.items = state.items.filter((x) => x.id !== editingId);
-      persist();
+      persist(true);
       document.getElementById("modalBackdrop").classList.remove("open");
       render();
     };
@@ -1057,7 +1153,7 @@
       state.config.leisure = Number(document.getElementById("cfgLeisure").value || 0);
       state.config.carryover = Number(document.getElementById("cfgCarryover").value || 0);
       applyYearCalendar(state, newYear);
-      persist();
+      persist(true);
       render();
     };
 
@@ -1076,7 +1172,7 @@
           state.importedHolidaysByYear[y] = Array.from(prev).sort();
         }
         applyYearCalendar(state, state.year);
-        persist();
+        persist(true);
         render();
         document.getElementById("calStatusMsg").textContent = `${parsed.count}건의 캘린더 휴일 항목을 반영했습니다.`;
       };
@@ -1092,7 +1188,7 @@
         state.importedHolidaysByYear[y] = Array.from(prev).sort();
       }
       applyYearCalendar(state, state.year);
-      persist();
+      persist(true);
       render();
       document.getElementById("calStatusMsg").textContent = parsed.count
         ? `${parsed.count}건의 캘린더 휴일 항목을 반영했습니다.`
@@ -1103,7 +1199,7 @@
       delete state.importedHolidaysByYear[state.year];
       delete state.importedHolidaysByYear[state.year - 1];
       applyYearCalendar(state, state.year);
-      persist();
+      persist(true);
       render();
       document.getElementById("calStatusMsg").textContent = `${state.year}년 외부 캘린더 휴일을 초기화했습니다.`;
     };
@@ -1137,7 +1233,7 @@
           workDays: Math.max(0, cal.weekdays - annualLeaveDays)
         };
       }
-      persist();
+      persist(true);
       render();
     };
 
@@ -1148,12 +1244,12 @@
     };
 
     document.getElementById("importJsonBtn").onclick = () => {
-      try { state = normalizeState(JSON.parse(document.getElementById("importJsonInput").value)); persist(); render(); } catch {}
+      try { state = normalizeState(JSON.parse(document.getElementById("importJsonInput").value)); persist(true); render(); } catch {}
     };
 
     document.getElementById("resetSeedBtn").onclick = () => {
       state = structuredClone(SEED);
-      persist();
+      persist(true);
       render();
     };
 
