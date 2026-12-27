@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>2027 자금 운용 앱</title>
+  <style>
+    :root {
+      --bg: #f6f9ff;
+      --surface: #ffffff;
+      --surface-soft: #eef4ff;
+      --ink: #1e293b;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #5b8def;
+      --accent-soft: #e7f0ff;
+      --mint: #10b981;
+      --mint-soft: #e6f8f1;
+      --peach: #f59e0b;
+      --peach-soft: #fff4e0;
+      --rose: #f43f5e;
+      --rose-soft: #ffe8ee;
+      --radius: 18px;
+      --shadow: 0 8px 24px rgba(30, 41, 59, 0.06);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background: linear-gradient(180deg, #eaf2ff 0%, var(--bg) 220px);
+      color: var(--ink);
+      padding-bottom: 86px;
+    }
+
+    .app { max-width: 520px; margin: 0 auto; padding: 16px 14px 24px; }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .topbar h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+    .topbar .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn.secondary { background: var(--surface-soft); color: var(--ink); border: 1px solid var(--line); }
+    .btn.danger { background: var(--rose-soft); color: var(--rose); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 12px;
+    }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 13px 14px; }
+    .kpi .label { font-size: 12px; color: var(--muted); }
+    .kpi .val { font-size: 16px; font-weight: 800; margin-top: 4px; }
+
+    .month-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px; scrollbar-width: none; }
+    .month-strip::-webkit-scrollbar { display: none; }
+
+    .m-chip {
+      flex: 0 0 auto;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .m-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 0;
+      border-bottom: 1px dashed var(--line);
+      font-size: 14px;
+      gap: 10px;
+    }
+    .row:last-child { border-bottom: 0; }
+
+    .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; margin-right: 6px; }
+    .b-sub { background: var(--accent-soft); color: var(--accent); }
+    .b-inst { background: var(--peach-soft); color: #b45309; }
+    .b-inc { background: var(--mint-soft); color: #047857; }
+    .b-exp { background: var(--rose-soft); color: var(--rose); }
+
+    .payoff-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--peach-soft);
+      border: 1px solid #fde3b4;
+      color: #92400e;
+      border-radius: 14px;
+      padding: 11px 13px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+
+    .formula-box {
+      background: var(--surface-soft);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--ink);
+    }
+
+    .matrix-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+    th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface); }
+
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+    .field label { font-size: 12px; color: var(--muted); font-weight: 700; }
+    .field input, .field select {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--ink);
+    }
+    .field input[readonly] {
+      background: var(--surface-soft);
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .toggle-line { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; font-size: 14px; font-weight: 600; }
+
+    .nav {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+      z-index: 20;
+    }
+
+    .nav button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 4px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .nav button.active { color: var(--accent); background: var(--accent-soft); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.36);
+      display: none;
+      align-items: flex-end;
+      z-index: 40;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .sheet {
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      background: var(--surface);
+      border-radius: 24px 24px 0 0;
+      padding: 18px 16px 28px;
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div>
+        <h1 id="appTitle">2027 자금 운용</h1>
+        <div class="sub" id="modeSubtitle">당월공제 산식 · 2026년 봉급 기준 · 원 단위</div>
+      </div>
+      <button class="btn" id="openAddBtn">+ 추가</button>
+    </div>
+
+    <div class="month-strip" id="monthStrip"></div>
+
+    <!-- TAB 1: 현황 -->
+    <section id="tab-overview">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="label">선택월 가용 자금(A)</div><div class="val" id="kpiA">0원</div></div>
+        <div class="kpi"><div class="label">선택월 기말 잔고</div><div class="val" id="kpiEnd">0원</div></div>
+        <div class="kpi"><div class="label">12월 최종 예금</div><div class="val" id="kpiDec">0원</div></div>
+        <div class="kpi"><div class="label">연간 변동 지출</div><div class="val" id="kpiExp">0원</div></div>
+      </div>
+
+      <div class="payoff-banner" id="earlyPayoffSummary">
+        <span id="earlyPayoffText">조기상환 설정 할부: 확인 중</span>
+        <span>항목관리 →</span>
+      </div>
+
+      <div class="card">
+        <div class="row"><span>계급 / 2026 봉급</span><strong id="rankSalaryInfo">-</strong></div>
+        <div class="row"><span>전월 잔고 (1월은 전년도 이월금)</span><strong id="prevInfo">0원</strong></div>
+        <div class="row"><span>출근 / 휴일·공휴일 / 연가</span><strong id="daysInfo">-</strong></div>
+        <div class="row"><span>당월 공제액</span><strong id="deductionInfo">0원</strong></div>
+        <div class="row"><span>구독</span><strong id="subInfo">0원</strong></div>
+        <div class="row"><span>할부</span><strong id="instInfo">0원</strong></div>
+        <div class="row"><span>수입 / 일시불 지출</span><strong id="flowInfo">0원</strong></div>
+        <div class="row"><span>추가 가감액(B)</span><strong id="bInfo">0원</strong></div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:800;margin-bottom:8px;">선택월 항목 내역</div>
+        <div id="monthItemsList"></div>
+      </div>
+
+      <div class="formula-box">
+        <strong>가용 자금(A)</strong> = 전월 월급(2026년 봉급 + 출근일수×식대 교통 지원금) + 전월 잔고 − 당월 공제<br/>
+        <strong>당월 공제</strong> = 출근일수×출근생활비 + (휴일·공휴일 + 연가)×휴일생활비 + 적금 + 여가비
+      </div>
+    </section>
+
+    <!-- TAB 2: 할부표 -->
+    <section id="tab-installments" class="hidden">
+      <div class="card">
+        <div style="font-weight:800;margin-bottom:8px;">1~12월 할부 매트릭스 (원 단위)</div>
+        <div class="matrix-wrap">
+          <table id="installmentMatrix"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 항목관리 -->
+    <section id="tab-items" class="hidden">
+      <div class="card">
+        <div style="font-weight:800;margin-bottom:8px;">전체 항목 (구독 · 할부 · 수입 · 일시불 지출)</div>
+        <div id="allItemsList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: 설정·백업 -->
+    <section id="tab-settings" class="hidden">
+      <div class="card">
+        <div style="font-weight:800;margin-bottom:10px;">당월공제 상수 및 기준 연도</div>
+        <div class="toggle-line">
+          <span>당월공제 산식 자동 계산 사용</span>
+          <input type="checkbox" id="useFormulaToggle" />
+        </div>
+        <div class="field">
+          <label>기준 연도 (변경 시 휴일·공휴일/출근일수 자동 재계산)</label>
+          <input type="number" id="cfgYear" min="2025" max="2035" />
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>식대 교통 지원금 (원/일)</label><input type="number" id="cfgMealRate" /></div>
+          <div class="field"><label>출근생활비 (원/일)</label><input type="number" id="cfgDeductRate" /></div>
+          <div class="field"><label>휴일생활비 (원/일)</label><input type="number" id="cfgLeaveRate" /></div>
+          <div class="field"><label>적금 (원/월)</label><input type="number" id="cfgSavings" /></div>
+          <div class="field"><label>여가비 (원/월)</label><input type="number" id="cfgLeisure" /></div>
+          <div class="field"><label>전년도 이월금 (원)</label><input type="number" id="cfgCarryover" /></div>
+        </div>
+        <button class="btn" id="saveCfgBtn" style="width:100%;">상수·연도 저장 및 재계산</button>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:800;margin-bottom:10px;">월별 근태·봉급 (2026년 봉급 기준)</div>
+        <div class="field">
+          <label>대상 월</label>
+          <select id="workMonthSelect"></select>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>계급</label><input type="text" id="workRank" /></div>
+          <div class="field"><label>봉급 (2026년 기준, 원)</label><input type="number" id="workSalary" /></div>
+        </div>
+        <div class="grid-3">
+          <div class="field">
+            <label>출근일수</label>
+            <input type="number" id="workDays" readonly />
+          </div>
+          <div class="field">
+            <label>휴일·공휴일 (자동)</label>
+            <input type="number" id="workHoliday" readonly />
+          </div>
+          <div class="field">
+            <label>연가 일수</label>
+            <input type="number" id="workAnnualLeave" min="0" max="31" />
+          </div>
+        </div>
+        <button class="btn secondary" id="saveWorkBtn" style="width:100%;">선택월 계급·봉급·연가 저장</button>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:800;margin-bottom:10px;">백업 및 초기화</div>
+        <div class="grid-2">
+          <button class="btn secondary" id="exportJsonBtn">JSON 내보내기</button>
+          <button class="btn secondary" id="resetSeedBtn">시트 기본값 복원</button>
+        </div>
+        <div class="field" style="margin-top:10px;">
+          <label>JSON 붙여넣기 복원</label>
+          <input type="text" id="importJsonInput" placeholder='{"items":[...]}' />
+        </div>
+        <button class="btn secondary" id="importJsonBtn" style="width:100%;">JSON 가져오기</button>
+      </div>
+    </section>
+  </div>
+
+  <nav class="nav">
+    <button class="active" data-tab="overview">현황</button>
+    <button data-tab="installments">할부표</button>
+    <button data-tab="items">항목관리</button>
+    <button data-tab="settings">설정·백업</button>
+  </nav>
+
+  <!-- 바텀시트 -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <strong id="modalTitle">항목 추가</strong>
+        <button class="btn secondary" id="closeModalBtn">닫기</button>
+      </div>
+      <div class="field">
+        <label>구분</label>
+        <select id="itemType">
+          <option value="구독">구독</option>
+          <option value="할부">할부</option>
+          <option value="수입">수입</option>
+          <option value="일시불 지출">일시불 지출</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>항목명</label>
+        <input type="text" id="itemName" placeholder="예: 피규어, 핸드폰 지원금" />
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label id="amountLabel">금액 (원)</label>
+          <input type="number" id="itemAmount" placeholder="0" />
+        </div>
+        <div class="field" id="monthField">
+          <label>발생월 (1~12)</label>
+          <input type="number" id="itemMonth" min="1" max="12" value="1" />
+        </div>
+      </div>
+      <div class="grid-2" id="rangeFields">
+        <div class="field"><label>시작월 (1~12)</label><input type="number" id="itemStart" min="1" max="12" value="1" /></div>
+        <div class="field"><label>종료월 (1~12)</label><input type="number" id="itemEnd" min="1" max="12" value="12" /></div>
+      </div>
+
+      <div id="earlyPayoffBox" class="hidden" style="background:var(--surface-soft);border-radius:14px;padding:12px;margin-bottom:10px;">
+        <div class="toggle-line" style="padding:0 0 8px;">
+          <span>개별 조기상환 설정</span>
+          <input type="checkbox" id="earlyEnabled" />
+        </div>
+        <div class="grid-2">
+          <div class="field" style="margin-bottom:0;">
+            <label>조기상환월 (1~12)</label>
+            <input type="number" id="earlyMonth" min="1" max="12" value="6" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label>조기상환액 (원)</label>
+            <input type="number" id="earlyAmount" placeholder="0" />
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>비고</label>
+        <input type="text" id="itemNote" placeholder="선택 입력" />
+      </div>
+      <div class="grid-2">
+        <button class="btn danger hidden" id="deleteItemBtn">삭제</button>
+        <button class="btn" id="saveItemBtn" style="grid-column: span 2;">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "cashflow_2027_app_v5";
+    const krw = (n) => `${Math.round(Number(n || 0)).toLocaleString("ko-KR")}원`;
+    const clampMonth = (m) => Math.min(12, Math.max(1, Number(m) || 1));
+
+    const SALARY_2026 = {
+      이병: 750000,
+      일병: 900000,
+      상병: 1200000,
+      병장: 1500000
+    };
+
+    // 한국 법정 공휴일 및 대체공휴일 (연도별)
+    const KR_HOLIDAYS = {
+      2026: [
+        "01-01","02-16","02-17","02-18","03-01","03-02",
+        "05-05","05-24","05-25","06-06","08-15","08-17",
+        "09-24","09-25","09-26","10-03","10-05","10-09","12-25"
+      ],
+      2027: [
+        "01-01","02-06","02-07","02-08","02-09","03-01",
+        "05-05","05-13","06-06","08-15","08-16",
+        "09-14","09-15","09-16","10-03","10-04","10-09","10-11","12-25"
+      ],
+      2028: [
+        "01-01","01-26","01-27","01-28","03-01","05-02",
+        "05-05","06-06","08-15","10-02","10-03","10-04","10-05","10-09","12-25"
+      ],
+      2029: [
+        "01-01","02-12","02-13","02-14","03-01","05-05","05-07",
+        "05-20","05-21","06-06","08-15","09-21","09-22","09-23","09-24","10-03","10-09","12-25"
+      ]
+    };
+
+    const FIXED_HOLIDAYS = ["01-01","03-01","05-05","06-06","08-15","10-03","10-09","12-25"];
+
+    function getMonthCalendarStats(year, month) {
+      const daysInMonth = new Date(year, month, 0).getDate();
+      const holidaySet = new Set(KR_HOLIDAYS[year] || FIXED_HOLIDAYS);
+      let weekdays = 0;
+      let holidays = 0;
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dt = new Date(year, month - 1, d);
+        const dow = dt.getDay();
+        const key = `${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        if (dow === 0 || dow === 6 || holidaySet.has(key)) {
+          holidays++;
+        } else {
+          weekdays++;
+        }
+      }
+      return { daysInMonth, weekdays, holidays };
+    }
+
+    function buildDefaultWorkMonths(year) {
+      return Array.from({ length: 12 }, (_, i) => {
+        const month = i + 1;
+        const rank = i < 3 ? "일병" : i < 9 ? "상병" : "병장";
+        const cal = getMonthCalendarStats(year, month);
+        const annualLeaveDays = 1;
+        return {
+          month,
+          rank,
+          salary: SALARY_2026[rank],
+          holidayDays: cal.holidays,
+          annualLeaveDays,
+          workDays: Math.max(0, cal.weekdays - annualLeaveDays)
+        };
+      });
+    }
+
+    const DEFAULT_YEAR = 2027;
+    // 2026년 12월 27일(일) 기준 현재 잔액 67,432원 - 남은 평일 4일(12/28~12/31) × 11,000원 = 23,432원
+    const SEED = {
+      year: DEFAULT_YEAR,
+      selectedMonth: 1,
+      useFormula: false,
+      salaryYearStandard: 2026,
+      config: {
+        mealRate: 12200,     // 식대 교통 지원금
+        deductRate: 11000,   // 출근생활비
+        leaveRate: 5000,     // 휴일생활비
+        savings: 550000,
+        leisure: 20000,
+        carryover: 23432     // 전년도 이월금
+      },
+      seedA: [355118, 586001, 686084, 838367, 1344650, 1486383, 1555718, 2154718, 2770718, 3357318, 4230918, 5142118],
+      workMonths: buildDefaultWorkMonths(DEFAULT_YEAR),
+      items: [
+        { id: "sub-1", type: "구독", name: "NAI 구독료", amount: 34000, startMonth: 1, endMonth: 1, note: "1월 결제 후 해지" },
+        { id: "inst-1", type: "할부", name: "M60 (이월)", amount: 34000, startMonth: 1, endMonth: 2, earlyPayoff: { enabled: false, month: 6, amount: 0 }, note: "2026.12 선납 제외" },
+        { id: "inst-2", type: "할부", name: "FiiO R2R", amount: 47250, startMonth: 1, endMonth: 4, earlyPayoff: { enabled: false, month: 6, amount: 0 }, note: "4개월 할부 완납" },
+        { id: "inst-3", type: "할부", name: "organic", amount: 75667, startMonth: 1, endMonth: 5, earlyPayoff: { enabled: true, month: 6, amount: 529665 }, note: "6월 조기상환" },
+        { id: "one-1", type: "일시불 지출", name: "피규어", month: 1, amount: 60000, note: "일시불 지출" },
+        { id: "inc-1", type: "수입", name: "에디션XS", month: 1, amount: 150000, note: "수입" },
+        { id: "one-2", type: "일시불 지출", name: "엘밤통", month: 2, amount: 35000, note: "일시불 지출" },
+        { id: "inc-2", type: "수입", name: "하이퍼 X", month: 2, amount: 60000, note: "수입" },
+        { id: "one-3", type: "일시불 지출", name: "QC 울트라", month: 3, amount: 240000, note: "일시불 지출" },
+        { id: "one-4", type: "일시불 지출", name: "핸드폰", month: 4, amount: 600000, note: "일시불 지출" },
+        { id: "inc-3", type: "수입", name: "핸드폰 구매지원금", month: 4, amount: 350000, note: "지원금 수입" }
+      ]
+    };
+
+    function applyYearCalendar(st, year) {
+      st.year = Number(year) || DEFAULT_YEAR;
+      st.workMonths = st.workMonths.map((w, idx) => {
+        const month = idx + 1;
+        const cal = getMonthCalendarStats(st.year, month);
+        const annualLeaveDays = Number(w.annualLeaveDays ?? 1);
+        return {
+          ...w,
+          month,
+          holidayDays: cal.holidays,
+          annualLeaveDays,
+          workDays: Math.max(0, cal.weekdays - annualLeaveDays)
+        };
+      });
+    }
+
+    function normalizeState(raw) {
+      const base = structuredClone(SEED);
+      if (!raw || typeof raw !== "object") return base;
+      const year = Number(raw.year) || DEFAULT_YEAR;
+      const cfgRaw = raw.config || {};
+      const merged = {
+        ...base,
+        ...raw,
+        year,
+        config: {
+          ...base.config,
+          ...cfgRaw,
+          carryover: Number(cfgRaw.carryover ?? cfgRaw.initPrevBalance ?? base.config.carryover)
+        },
+        workMonths: Array.isArray(raw.workMonths) && raw.workMonths.length === 12
+          ? raw.workMonths.map((w, idx) => {
+              const rank = w.rank || base.workMonths[idx].rank;
+              const annualLeaveDays = Number(w.annualLeaveDays ?? 1);
+              const cal = getMonthCalendarStats(year, idx + 1);
+              return {
+                month: idx + 1,
+                rank,
+                salary: Number(w.salary) > 0 ? Number(w.salary) : (SALARY_2026[rank] ?? base.workMonths[idx].salary),
+                holidayDays: cal.holidays,
+                annualLeaveDays,
+                workDays: Math.max(0, cal.weekdays - annualLeaveDays)
+              };
+            })
+          : buildDefaultWorkMonths(year)
+      };
+
+      merged.items = (Array.isArray(raw.items) ? raw.items : base.items).map((it) => {
+        const type = it.type === "매각" ? "수입" : it.type;
+        const name = String(it.name || "").replace(/\s*매각$/g, "").trim() || "항목";
+        if (type === "수입" || type === "일시불 지출") {
+          return {
+            id: it.id || `item-${Math.random().toString(36).slice(2, 8)}`,
+            type,
+            name,
+            amount: Math.abs(Number(it.amount) || 0),
+            month: clampMonth(it.month ?? it.startMonth ?? 1),
+            note: it.note || ""
+          };
+        }
+        const legacyEarly = it.earlyPayoff || (it.earlyJuneAmount ? { enabled: true, month: 6, amount: Number(it.earlyJuneAmount) } : { enabled: false, month: 6, amount: 0 });
+        return {
+          id: it.id || `item-${Math.random().toString(36).slice(2, 8)}`,
+          type: type === "구독" ? "구독" : "할부",
+          name,
+          amount: Math.abs(Number(it.amount) || 0),
+          startMonth: clampMonth(it.startMonth ?? it.month ?? 1),
+          endMonth: clampMonth(it.endMonth ?? it.startMonth ?? 12),
+          earlyPayoff: {
+            enabled: Boolean(legacyEarly.enabled),
+            month: clampMonth(legacyEarly.month ?? 6),
+            amount: Math.abs(Number(legacyEarly.amount) || 0)
+          },
+          note: it.note || ""
+        };
+      });
+      return merged;
+    }
+
+    let state = (() => {
+      try {
+        return normalizeState(JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"));
+      } catch {
+        return structuredClone(SEED);
+      }
+    })();
+
+    let editingId = null;
+
+    function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+    function calcMonthDeduction(mIdx) {
+      const w = state.workMonths[mIdx];
+      const totalRestDays = Number(w.holidayDays || 0) + Number(w.annualLeaveDays || 0);
+      return (
+        Number(w.workDays || 0) * Number(state.config.deductRate || 0) +
+        totalRestDays * Number(state.config.leaveRate || 0) +
+        Number(state.config.savings || 0) +
+        Number(state.config.leisure || 0)
+      );
+    }
+
+    function getInstallmentMonthAmount(it, m) {
+      const ep = it.earlyPayoff;
+      if (ep && ep.enabled) {
+        if (m === ep.month) return Number(ep.amount || 0);
+        if (m >= it.startMonth && m <= it.endMonth && m < ep.month) return Number(it.amount || 0);
+        return 0;
+      }
+      return (m >= it.startMonth && m <= it.endMonth) ? Number(it.amount || 0) : 0;
+    }
+
+    function calcPlan() {
+      const months = [];
+      let prevEnd = Number(state.config.carryover || 0);
+
+      for (let m = 1; m <= 12; m++) {
+        const w = state.workMonths[m - 1];
+        const deduction = calcMonthDeduction(m - 1);
+        const prevSalaryTotal = Number(w.salary || 0) + Number(w.workDays || 0) * Number(state.config.mealRate || 0);
+        const formulaA = prevSalaryTotal + prevEnd - deduction;
+        const a = state.useFormula ? formulaA : Number(state.seedA[m - 1] || 0);
+
+        let sub = 0, inst = 0, flow = 0;
+        const entries = [];
+
+        for (const it of state.items) {
+          if (it.type === "구독" && m >= it.startMonth && m <= it.endMonth) {
+            sub += it.amount;
+            entries.push({ ...it, signed: -it.amount });
+          } else if (it.type === "할부") {
+            const amt = getInstallmentMonthAmount(it, m);
+            if (amt > 0) {
+              inst += amt;
+              const tag = (it.earlyPayoff?.enabled && it.earlyPayoff.month === m) ? `${it.name} (조기상환)` : it.name;
+              entries.push({ ...it, name: tag, signed: -amt });
+            }
+          } else if (it.type === "수입" && m === it.month) {
+            flow += it.amount;
+            entries.push({ ...it, signed: it.amount });
+          } else if (it.type === "일시불 지출" && m === it.month) {
+            flow -= it.amount;
+            entries.push({ ...it, signed: -it.amount });
+          }
+        }
+
+        const b = flow - sub - inst;
+        const end = a + b;
+        months.push({
+          m,
+          rank: w.rank,
+          salary: w.salary,
+          workDays: w.workDays,
+          holidayDays: w.holidayDays,
+          annualLeaveDays: w.annualLeaveDays,
+          prevEnd,
+          deduction,
+          a, sub, inst, flow, b, end, entries
+        });
+        prevEnd = end;
+      }
+      return months;
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".nav button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+      ["overview", "installments", "items", "settings"].forEach((t) => {
+        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
+      });
+    }
+
+    function render() {
+      const plan = calcPlan();
+      const cur = plan[state.selectedMonth - 1];
+      const dec = plan[11];
+      const totalExp = plan.reduce((acc, x) => acc + x.sub + x.inst + Math.max(0, -x.flow), 0);
+
+      document.getElementById("appTitle").textContent = `${state.year} 자금 운용`;
+      document.getElementById("modeSubtitle").textContent =
+        state.useFormula ? `${state.year}년 자동 계산 · 2026년 봉급 기준` : `시트 기준값 모드 · ${state.year}년 달력 연동`;
+
+      const strip = document.getElementById("monthStrip");
+      strip.innerHTML = "";
+      for (let m = 1; m <= 12; m++) {
+        const b = document.createElement("button");
+        b.className = `m-chip ${m === state.selectedMonth ? "active" : ""}`;
+        b.textContent = `${m}월`;
+        b.onclick = () => { state.selectedMonth = m; persist(); render(); };
+        strip.appendChild(b);
+      }
+
+      document.getElementById("kpiA").textContent = krw(cur.a);
+      document.getElementById("kpiEnd").textContent = krw(cur.end);
+      document.getElementById("kpiDec").textContent = krw(dec.end);
+      document.getElementById("kpiExp").textContent = krw(totalExp);
+
+      const earlyItems = state.items.filter((i) => i.type === "할부" && i.earlyPayoff?.enabled);
+      const earlySum = earlyItems.reduce((s, i) => s + Number(i.earlyPayoff.amount || 0), 0);
+      document.getElementById("earlyPayoffText").textContent = earlyItems.length
+        ? `조기상환 적용 중 ${earlyItems.length}건 · 합계 ${krw(earlySum)}`
+        : "조기상환 설정된 할부 없음";
+
+      document.getElementById("rankSalaryInfo").textContent = `${cur.rank} · ${krw(cur.salary)}`;
+      document.getElementById("prevInfo").textContent = krw(cur.prevEnd);
+      document.getElementById("daysInfo").textContent = `${cur.workDays}일 / ${cur.holidayDays}일 / ${cur.annualLeaveDays}일`;
+      document.getElementById("deductionInfo").textContent = `-${krw(cur.deduction)}`;
+      document.getElementById("subInfo").textContent = `-${krw(cur.sub)}`;
+      document.getElementById("instInfo").textContent = `-${krw(cur.inst)}`;
+      document.getElementById("flowInfo").textContent = `${cur.flow >= 0 ? "+" : "-"}${krw(Math.abs(cur.flow))}`;
+      document.getElementById("bInfo").textContent = `${cur.b >= 0 ? "+" : "-"}${krw(Math.abs(cur.b))}`;
+
+      const badgeClass = (t) => t === "구독" ? "b-sub" : t === "할부" ? "b-inst" : t === "수입" ? "b-inc" : "b-exp";
+      document.getElementById("monthItemsList").innerHTML = cur.entries.length
+        ? cur.entries.map((e) => `
+            <div class="row">
+              <div><span class="badge ${badgeClass(e.type)}">${e.type}</span>${e.name}</div>
+              <strong style="color:${e.signed >= 0 ? "#047857" : "#be123c"}">${e.signed >= 0 ? "+" : "-"}${krw(Math.abs(e.signed))}</strong>
+            </div>
+          `).join("")
+        : `<div class="sub">선택월 변동 항목이 없습니다.</div>`;
+
+      const matrix = document.getElementById("installmentMatrix");
+      const instItems = state.items.filter((i) => i.type === "할부");
+      const head = `<tr><th>항목</th>${plan.map((p) => `<th>${p.m}월</th>`).join("")}</tr>`;
+      const body = instItems.map((it) => {
+        const cells = plan.map((p) => {
+          const amt = getInstallmentMonthAmount(it, p.m);
+          return `<td>${amt ? krw(amt) : "-"}</td>`;
+        }).join("");
+        return `<tr><td>${it.name}</td>${cells}</tr>`;
+      }).join("");
+      matrix.innerHTML = head + body;
+
+      document.getElementById("allItemsList").innerHTML = state.items.map((it) => {
+        const period = (it.type === "수입" || it.type === "일시불 지출")
+          ? `${it.month}월`
+          : `${it.startMonth}~${it.endMonth}월${it.earlyPayoff?.enabled ? ` · ${it.earlyPayoff.month}월 조기 ${krw(it.earlyPayoff.amount)}` : ""}`;
+        return `
+          <div class="row" style="cursor:pointer;" onclick="openModal('${it.id}')">
+            <div>
+              <span class="badge ${badgeClass(it.type)}">${it.type}</span>
+              <strong>${it.name}</strong>
+              <div class="sub">${period}${it.note ? ` · ${it.note}` : ""}</div>
+            </div>
+            <strong>${krw(it.amount)}</strong>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("useFormulaToggle").checked = !!state.useFormula;
+      document.getElementById("cfgYear").value = state.year;
+      document.getElementById("cfgMealRate").value = state.config.mealRate;
+      document.getElementById("cfgDeductRate").value = state.config.deductRate;
+      document.getElementById("cfgLeaveRate").value = state.config.leaveRate;
+      document.getElementById("cfgSavings").value = state.config.savings;
+      document.getElementById("cfgLeisure").value = state.config.leisure;
+      document.getElementById("cfgCarryover").value = state.config.carryover;
+
+      const wmSel = document.getElementById("workMonthSelect");
+      if (!wmSel.options.length) {
+        wmSel.innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${i + 1}월</option>`).join("");
+        wmSel.value = String(state.selectedMonth);
+        wmSel.onchange = fillWorkForm;
+      }
+      fillWorkForm();
+    }
+
+    function fillWorkForm() {
+      const m = clampMonth(document.getElementById("workMonthSelect").value);
+      const w = state.workMonths[m - 1];
+      document.getElementById("workRank").value = w.rank;
+      document.getElementById("workSalary").value = w.salary;
+      document.getElementById("workDays").value = w.workDays;
+      document.getElementById("workHoliday").value = w.holidayDays;
+      document.getElementById("workAnnualLeave").value = w.annualLeaveDays;
+    }
+
+    function syncItemFormFields() {
+      const t = document.getElementById("itemType").value;
+      const isSingle = t === "수입" || t === "일시불 지출";
+      document.getElementById("monthField").classList.toggle("hidden", !isSingle);
+      document.getElementById("rangeFields").classList.toggle("hidden", isSingle);
+      document.getElementById("earlyPayoffBox").classList.toggle("hidden", t !== "할부");
+      document.getElementById("amountLabel").textContent = t === "할부" ? "월 납부액 (원)" : "금액 (원)";
+    }
+
+    function openModal(id = null) {
+      editingId = id;
+      const delBtn = document.getElementById("deleteItemBtn");
+      const saveBtn = document.getElementById("saveItemBtn");
+      if (id) {
+        const it = state.items.find((x) => x.id === id);
+        if (!it) return;
+        document.getElementById("modalTitle").textContent = "항목 수정";
+        document.getElementById("itemType").value = it.type;
+        document.getElementById("itemName").value = it.name;
+        document.getElementById("itemAmount").value = it.amount;
+        document.getElementById("itemMonth").value = it.month || state.selectedMonth;
+        document.getElementById("itemStart").value = it.startMonth || 1;
+        document.getElementById("itemEnd").value = it.endMonth || 12;
+        document.getElementById("earlyEnabled").checked = Boolean(it.earlyPayoff?.enabled);
+        document.getElementById("earlyMonth").value = it.earlyPayoff?.month || 6;
+        document.getElementById("earlyAmount").value = it.earlyPayoff?.amount || 0;
+        document.getElementById("itemNote").value = it.note || "";
+        delBtn.classList.remove("hidden");
+        saveBtn.style.gridColumn = "auto";
+      } else {
+        document.getElementById("modalTitle").textContent = "항목 추가";
+        document.getElementById("itemType").value = "할부";
+        document.getElementById("itemName").value = "";
+        document.getElementById("itemAmount").value = "";
+        document.getElementById("itemMonth").value = state.selectedMonth;
+        document.getElementById("itemStart").value = state.selectedMonth;
+        document.getElementById("itemEnd").value = 12;
+        document.getElementById("earlyEnabled").checked = false;
+        document.getElementById("earlyMonth").value = 6;
+        document.getElementById("earlyAmount").value = "";
+        document.getElementById("itemNote").value = "";
+        delBtn.classList.add("hidden");
+        saveBtn.style.gridColumn = "span 2";
+      }
+      syncItemFormFields();
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    document.getElementById("earlyPayoffSummary").onclick = () => switchTab("items");
+    document.getElementById("openAddBtn").onclick = () => openModal(null);
+    document.getElementById("closeModalBtn").onclick = () => document.getElementById("modalBackdrop").classList.remove("open");
+    document.getElementById("itemType").onchange = syncItemFormFields;
+
+    document.getElementById("saveItemBtn").onclick = () => {
+      const type = document.getElementById("itemType").value;
+      const name = document.getElementById("itemName").value.trim();
+      const amount = Math.abs(Number(document.getElementById("itemAmount").value) || 0);
+      const note = document.getElementById("itemNote").value.trim();
+      if (!name || amount <= 0) return;
+
+      const payload = (type === "수입" || type === "일시불 지출")
+        ? { id: editingId || `item-${Date.now()}`, type, name, amount, month: clampMonth(document.getElementById("itemMonth").value), note }
+        : {
+            id: editingId || `item-${Date.now()}`,
+            type,
+            name,
+            amount,
+            startMonth: clampMonth(document.getElementById("itemStart").value),
+            endMonth: clampMonth(document.getElementById("itemEnd").value),
+            earlyPayoff: type === "할부" ? {
+              enabled: document.getElementById("earlyEnabled").checked,
+              month: clampMonth(document.getElementById("earlyMonth").value),
+              amount: Math.abs(Number(document.getElementById("earlyAmount").value) || 0)
+            } : undefined,
+            note
+          };
+
+      if (editingId) state.items = state.items.map((x) => (x.id === editingId ? { ...x, ...payload } : x));
+      else state.items.push(payload);
+      persist();
+      document.getElementById("modalBackdrop").classList.remove("open");
+      render();
+    };
+
+    document.getElementById("deleteItemBtn").onclick = () => {
+      if (!editingId) return;
+      state.items = state.items.filter((x) => x.id !== editingId);
+      persist();
+      document.getElementById("modalBackdrop").classList.remove("open");
+      render();
+    };
+
+    document.getElementById("saveCfgBtn").onclick = () => {
+      state.useFormula = document.getElementById("useFormulaToggle").checked;
+      const newYear = Number(document.getElementById("cfgYear").value) || DEFAULT_YEAR;
+      if (newYear !== state.year) {
+        applyYearCalendar(state, newYear);
+      }
+      state.config.mealRate = Number(document.getElementById("cfgMealRate").value || 0);
+      state.config.deductRate = Number(document.getElementById("cfgDeductRate").value || 0);
+      state.config.leaveRate = Number(document.getElementById("cfgLeaveRate").value || 0);
+      state.config.savings = Number(document.getElementById("cfgSavings").value || 0);
+      state.config.leisure = Number(document.getElementById("cfgLeisure").value || 0);
+      state.config.carryover = Number(document.getElementById("cfgCarryover").value || 0);
+      persist();
+      render();
+    };
+
+    document.getElementById("saveWorkBtn").onclick = () => {
+      const m = clampMonth(document.getElementById("workMonthSelect").value);
+      const cal = getMonthCalendarStats(state.year, m);
+      const annualLeaveDays = Math.max(0, Math.min(cal.weekdays, Number(document.getElementById("workAnnualLeave").value) || 0));
+      state.workMonths[m - 1] = {
+        month: m,
+        rank: document.getElementById("workRank").value.trim() || "상병",
+        salary: Number(document.getElementById("workSalary").value || 0),
+        holidayDays: cal.holidays,
+        annualLeaveDays,
+        workDays: Math.max(0, cal.weekdays - annualLeaveDays)
+      };
+      persist();
+      render();
+    };
+
+    document.getElementById("exportJsonBtn").onclick = async () => {
+      const txt = JSON.stringify(state);
+      document.getElementById("importJsonInput").value = txt;
+      try { await navigator.clipboard.writeText(txt); } catch {}
+    };
+
+    document.getElementById("importJsonBtn").onclick = () => {
+      try {
+        state = normalizeState(JSON.parse(document.getElementById("importJsonInput").value));
+        persist();
+        render();
+      } catch {}
+    };
+
+    document.getElementById("resetSeedBtn").onclick = () => {
+      state = structuredClone(SEED);
+      persist();
+      render();
+    };
+
+    document.querySelectorAll(".nav button").forEach((btn) => {
+      btn.onclick = () => switchTab(btn.dataset.tab);
+    });
+
+    render();
+  </script>
+</body>
+</html>
