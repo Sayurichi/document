@@ -126,14 +126,6 @@
       margin: 6px 0;
       border-bottom: 1px solid #dbe7ff;
     }
-    .row.b-row {
-      background: #f8fafc;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 10px 12px;
-      margin-top: 6px;
-      border-bottom: 1px solid var(--line);
-    }
     .row-note {
       display: block;
       font-size: 11px;
@@ -284,7 +276,7 @@
     <div class="topbar">
       <div>
         <h1 id="appTitle">cashflow</h1>
-        <div class="sub" id="modeSubtitle">2027년 기준 · 2026년 봉급 · 캘린더 휴일 수신</div>
+        <div class="sub" id="modeSubtitle">2027년 기준 · 전월 급여 재원 · 캘린더 휴일 수신</div>
       </div>
       <button class="btn" id="openAddBtn">+ 추가</button>
     </div>
@@ -312,15 +304,19 @@
           <strong class="amt" id="rankInfo">-</strong>
         </div>
         <div class="row">
-          <span>봉급</span>
+          <span>전월 급여 합계<span class="row-note" id="prevPayNote">당월 지출 재원 (봉급+근로지원금)</span></span>
+          <strong class="amt" id="prevPayTotalInfo">0원</strong>
+        </div>
+        <div class="row">
+          <span>당월 봉급<span class="row-note">익월 지출 재원 (2026년 기준)</span></span>
           <strong class="amt" id="salaryInfo">0원</strong>
         </div>
         <div class="row">
-          <span>근로지원금<span class="row-note">식대·교통 지원금</span></span>
+          <span>당월 근로지원금<span class="row-note">식대·교통 지원금</span></span>
           <strong class="amt" id="mealSupportInfo">0원</strong>
         </div>
         <div class="row total-row">
-          <span>급여 합계</span>
+          <span>당월 급여 합계</span>
           <strong class="amt" id="payTotalInfo">0원</strong>
         </div>
         <div class="row">
@@ -351,7 +347,6 @@
           <span>수입 / 일시불 지출</span>
           <strong class="amt" id="flowInfo">0원</strong>
         </div>
-
       </div>
 
       <div class="card">
@@ -368,7 +363,7 @@
       </div>
 
       <div class="formula-box">
-        <strong>가용 자금(A)</strong> = (봉급 + 근로지원금) + 전월 잔고 − 당월 공제<br/>
+        <strong>가용 자금(A)</strong> = 전월 급여(봉급 + 근로지원금) + 전월 잔고 − 당월 공제<br/>
         <strong>당월 공제</strong> = 출근일수×출근생활비 + (휴일·공휴일 + 연가)×휴일생활비 + 적금 + 여가비
       </div>
     </section>
@@ -396,7 +391,7 @@
       <div class="card">
         <div style="font-weight:800;margin-bottom:10px;">당월공제 상수 및 기준 연도</div>
         <div class="toggle-line">
-          <span>당월공제 산식 자동 계산 사용</span>
+          <span>전월 급여 기준 자동 계산 사용</span>
           <input type="checkbox" id="useFormulaToggle" />
         </div>
         <div class="field">
@@ -490,7 +485,7 @@
       </div>
       <div class="field">
         <label>항목명</label>
-        <input type="text" id="itemName" placeholder="예: 피규어, 핸드폰 지원금" />
+        <input type="text" id="itemName" placeholder="예: 아리아 오가닉, 피오, 라이트 바" />
       </div>
       <div class="grid-2">
         <div class="field">
@@ -536,7 +531,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "cashflow_app_v7";
+    const STORAGE_KEY = "cashflow_app_v8_prevpay";
     const krw = (n) => `${Math.round(Number(n || 0)).toLocaleString("ko-KR")}원`;
     const fmtDotDate = (dateStr) => {
       const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ""));
@@ -568,16 +563,6 @@
 
     function ymToIndex(y, m) { return y * 12 + (m - 1); }
 
-    function addMonthsDate(dateStr, offset) {
-      const { y, m, d } = parseYm(dateStr);
-      const total = ymToIndex(y, m) + offset;
-      const ny = Math.floor(total / 12);
-      const nm = (total % 12) + 1;
-      const maxD = new Date(ny, nm, 0).getDate();
-      return `${ny}-${String(nm).padStart(2, "0")}-${String(Math.min(d, maxD)).padStart(2, "0")}`;
-    }
-
-    // Gregorian Easter (Anonymous algorithm) for movable holidays when needed
     function getEasterDate(year) {
       const a = year % 19;
       const b = Math.floor(year / 100);
@@ -635,7 +620,7 @@
     const SEED = {
       year: DEFAULT_YEAR,
       selectedMonth: 1,
-      useFormula: false,
+      useFormula: true,
       salaryYearStandard: 2026,
       importedHolidaysByYear: {},
       config: { mealRate: 12200, deductRate: 11000, leaveRate: 5000, savings: 550000, leisure: 20000, carryover: 23432 },
@@ -645,10 +630,10 @@
         { id: "sub-1", type: "구독", name: "NAI 구독료", amount: 34000, startDate: "2027-01-01", termMonths: 1, note: "1월 결제 후 해지" },
         { id: "inst-1", type: "할부", name: "M60 (이월)", amount: 34000, startDate: "2027-01-01", termMonths: 2, earlyPayoff: { enabled: false, date: "2027-06-01", amount: 0 }, note: "2026.12.01 선납 제외" },
         { id: "inst-2", type: "할부", name: "FiiO R2R", amount: 47250, startDate: "2027-01-01", termMonths: 4, earlyPayoff: { enabled: false, date: "2027-06-01", amount: 0 }, note: "4개월 할부 완납" },
-        { id: "inst-3", type: "할부", name: "organic", amount: 75667, startDate: "2027-01-01", termMonths: 5, earlyPayoff: { enabled: true, date: "2027-06-01", amount: 529665 }, note: "6월 조기상환" },
-        { id: "one-1", type: "일시불 지출", name: "피규어", amount: 60000, date: "2027-01-01", note: "일시불 지출" },
+        { id: "inst-3", type: "할부", name: "아리아 오가닉", amount: 75667, startDate: "2027-01-01", termMonths: 5, earlyPayoff: { enabled: true, date: "2027-06-01", amount: 529665 }, note: "6월 조기상환 · CA1 제외" },
+        { id: "one-1", type: "일시불 지출", name: "피오", amount: 60000, date: "2027-01-01", note: "라이트 바와 별개" },
+        { id: "one-2", type: "일시불 지출", name: "라이트 바", amount: 35000, date: "2027-02-01", note: "피오와 별개" },
         { id: "inc-1", type: "수입", name: "에디션XS", amount: 150000, date: "2027-01-01", note: "수입" },
-        { id: "one-2", type: "일시불 지출", name: "엘밤통", amount: 35000, date: "2027-02-01", note: "일시불 지출" },
         { id: "inc-2", type: "수입", name: "하이퍼 X", amount: 60000, date: "2027-02-01", note: "수입" },
         { id: "one-3", type: "일시불 지출", name: "QC 울트라", amount: 240000, date: "2027-03-01", note: "일시불 지출" },
         { id: "one-4", type: "일시불 지출", name: "핸드폰", amount: 600000, date: "2027-04-01", note: "일시불 지출" },
@@ -719,38 +704,41 @@
           : buildDefaultWorkMonths(year, imported)
       };
 
-      merged.items = (Array.isArray(raw.items) ? raw.items : base.items).map((it) => {
-        const type = it.type === "매각" ? "수입" : it.type;
-        const name = String(it.name || "").replace(/\s*매각$/g, "").trim() || "항목";
-        if (type === "수입" || type === "일시불 지출") {
-          const m = clampMonth(it.month ?? it.startMonth ?? 1);
+      merged.items = (Array.isArray(raw.items) ? raw.items : base.items)
+        .filter((it) => !/\bCA1\b/i.test(String(it.name || "")))
+        .map((it) => {
+          const type = it.type === "매각" ? "수입" : it.type;
+          const rawName = String(it.name || "").replace(/\s*매각$/g, "").trim() || "항목";
+          const name = /he1000|헤천/i.test(rawName) ? "아리아 오가닉" : rawName;
+          if (type === "수입" || type === "일시불 지출") {
+            const m = clampMonth(it.month ?? it.startMonth ?? 1);
+            return {
+              id: it.id || `item-${Math.random().toString(36).slice(2, 8)}`,
+              type, name,
+              amount: Math.abs(Number(it.amount) || 0),
+              date: it.date || `${year}-${String(m).padStart(2, "0")}-01`,
+              note: it.note || ""
+            };
+          }
+          const sM = clampMonth(it.startMonth ?? it.month ?? 1);
+          const eM = clampMonth(it.endMonth ?? sM);
+          const legacyTerm = Math.max(1, eM - sM + 1);
+          const earlyRaw = it.earlyPayoff || (it.earlyJuneAmount ? { enabled: true, month: 6, amount: Number(it.earlyJuneAmount) } : { enabled: false, month: 6, amount: 0 });
           return {
             id: it.id || `item-${Math.random().toString(36).slice(2, 8)}`,
-            type, name,
+            type: type === "구독" ? "구독" : "할부",
+            name,
             amount: Math.abs(Number(it.amount) || 0),
-            date: it.date || `${year}-${String(m).padStart(2, "0")}-01`,
+            startDate: it.startDate || `${year}-${String(sM).padStart(2, "0")}-01`,
+            termMonths: Math.max(1, Number(it.termMonths ?? legacyTerm) || 1),
+            earlyPayoff: {
+              enabled: Boolean(earlyRaw.enabled),
+              date: earlyRaw.date || `${year}-${String(clampMonth(earlyRaw.month ?? 6)).padStart(2, "0")}-01`,
+              amount: Math.abs(Number(earlyRaw.amount) || 0)
+            },
             note: it.note || ""
           };
-        }
-        const sM = clampMonth(it.startMonth ?? it.month ?? 1);
-        const eM = clampMonth(it.endMonth ?? sM);
-        const legacyTerm = Math.max(1, eM - sM + 1);
-        const earlyRaw = it.earlyPayoff || (it.earlyJuneAmount ? { enabled: true, month: 6, amount: Number(it.earlyJuneAmount) } : { enabled: false, month: 6, amount: 0 });
-        return {
-          id: it.id || `item-${Math.random().toString(36).slice(2, 8)}`,
-          type: type === "구독" ? "구독" : "할부",
-          name,
-          amount: Math.abs(Number(it.amount) || 0),
-          startDate: it.startDate || `${year}-${String(sM).padStart(2, "0")}-01`,
-          termMonths: Math.max(1, Number(it.termMonths ?? legacyTerm) || 1),
-          earlyPayoff: {
-            enabled: Boolean(earlyRaw.enabled),
-            date: earlyRaw.date || `${year}-${String(clampMonth(earlyRaw.month ?? 6)).padStart(2, "0")}-01`,
-            amount: Math.abs(Number(earlyRaw.amount) || 0)
-          },
-          note: it.note || ""
-        };
-      });
+        });
       return merged;
     }
 
@@ -787,12 +775,17 @@
     function calcPlan() {
       const months = [];
       let prevEnd = Number(state.config.carryover || 0);
+      let prevPayTotal = null;
 
       for (let m = 1; m <= 12; m++) {
         const w = state.workMonths[m - 1];
+        const mealSupport = Number(w.workDays || 0) * Number(state.config.mealRate || 0);
+        const payTotal = Number(w.salary || 0) + mealSupport;
+
+        // 당월에 쓰는 돈의 급여 재원은 전월 수령액(1월은 기준 급여와 동일하게 시작)
+        const sourcePayTotal = prevPayTotal === null ? payTotal : prevPayTotal;
         const deduction = calcMonthDeduction(m - 1);
-        const prevSalaryTotal = Number(w.salary || 0) + Number(w.workDays || 0) * Number(state.config.mealRate || 0);
-        const formulaA = prevSalaryTotal + prevEnd - deduction;
+        const formulaA = sourcePayTotal + prevEnd - deduction;
         const a = state.useFormula ? formulaA : Number(state.seedA[m - 1] || 0);
 
         let sub = 0, inst = 0, flow = 0;
@@ -822,10 +815,28 @@
 
         const b = flow - sub - inst;
         const end = a + b;
-        const mealSupport = Number(w.workDays || 0) * Number(state.config.mealRate || 0);
-        const payTotal = Number(w.salary || 0) + mealSupport;
-        months.push({ m, rank: w.rank, salary: w.salary, mealSupport, payTotal, workDays: w.workDays, holidayDays: w.holidayDays, annualLeaveDays: w.annualLeaveDays, prevEnd, deduction, a, sub, inst, flow, b, end, entries });
+        months.push({
+          m,
+          rank: w.rank,
+          salary: w.salary,
+          mealSupport,
+          payTotal,
+          sourcePayTotal,
+          workDays: w.workDays,
+          holidayDays: w.holidayDays,
+          annualLeaveDays: w.annualLeaveDays,
+          prevEnd,
+          deduction,
+          a,
+          sub,
+          inst,
+          flow,
+          b,
+          end,
+          entries
+        });
         prevEnd = end;
+        prevPayTotal = payTotal;
       }
       return months;
     }
@@ -844,7 +855,7 @@
       document.title = "cashflow";
       document.getElementById("appTitle").textContent = "cashflow";
       document.getElementById("modeSubtitle").textContent = state.useFormula
-        ? `${state.year}년 자동 계산 · 2026년 봉급 기준`
+        ? `${state.year}년 자동 계산 · 전월 급여 재원`
         : `${state.year}.01.01 기준 · 캘린더 휴일 수신`;
 
       const strip = document.getElementById("monthStrip");
@@ -867,6 +878,8 @@
       document.getElementById("earlyPayoffText").textContent = earlyItems.length ? `조기상환 적용 중 ${earlyItems.length}건 · 합계 ${krw(earlySum)}` : "조기상환 설정된 할부 없음";
 
       document.getElementById("rankInfo").textContent = cur.rank;
+      document.getElementById("prevPayNote").textContent = cur.m === 1 ? "1월 초기 기준 급여" : `${cur.m - 1}월 수령 급여 (당월 재원)`;
+      document.getElementById("prevPayTotalInfo").textContent = krw(cur.sourcePayTotal);
       document.getElementById("salaryInfo").textContent = krw(cur.salary);
       document.getElementById("mealSupportInfo").textContent = krw(cur.mealSupport);
       document.getElementById("payTotalInfo").textContent = krw(cur.payTotal);
@@ -1141,4 +1154,3 @@
   </script>
 </body>
 </html>
-```[cite: 11]
